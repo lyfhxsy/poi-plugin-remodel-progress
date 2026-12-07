@@ -1,0 +1,72 @@
+'use strict';
+const { chromium } = require('@playwright/test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { startPreview } = require('./preview');
+
+(async () => {
+  const server = await startPreview(4179);
+  const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1100, height: 850 }, acceptDownloads: true });
+    const errors = []; page.on('pageerror', error => errors.push(error.message));
+    await page.goto('http://127.0.0.1:4179');
+    await page.getByRole('heading', { name: '改造航路', exact: true }).waitFor();
+    await page.getByRole('button', { name: '全部', exact: true }).click();
+    await page.getByRole('textbox', { name: '搜索舰娘' }).fill('睦月');
+    const duplicates = page.locator('tbody tr');
+    const beforeIgnore = await duplicates.count();
+    assert.ok(beforeIgnore >= 2);
+    await page.getByRole('button', { name: '忽略 睦月 #3', exact: true }).click();
+    assert.equal(await duplicates.count(), beforeIgnore - 1);
+    await page.getByRole('button', { name: /^已忽略 \(1\)$/ }).click();
+    assert.equal(await duplicates.count(), 1);
+    await page.reload();
+    await page.getByRole('button', { name: /^已忽略 \(1\)$/ }).click();
+    await page.getByRole('button', { name: '取消忽略 睦月 #3', exact: true }).click();
+    await page.getByText('没有符合条件的舰娘。试试更换筛选条件。').waitFor();
+    await page.getByRole('button', { name: '全部', exact: true }).click();
+    await page.getByRole('textbox', { name: '搜索舰娘' }).fill('睦月');
+    assert.equal(await duplicates.count(), beforeIgnore);
+    // Reproduce the host: a fixed-height plugin surface with content overflowing
+    // onto a gray parent. Cells below the surface must still paint the same color.
+    const hostStyle = await page.addStyleTag({ content: '.rp{height:450px!important}body{background:#30363f!important}' });
+    const backgrounds = await duplicates.locator('td').evaluateAll(cells => cells.map(cell => getComputedStyle(cell).backgroundColor));
+    assert.ok(backgrounds.length > 0);
+    assert.ok(backgrounds.every(color => color === 'rgb(12, 24, 37)'));
+    const output = path.resolve(__dirname, '../artifacts'); fs.mkdirSync(output, { recursive: true });
+    await page.screenshot({ path: path.join(output, 'list-ignore-background.png'), fullPage: true });
+    await hostStyle.evaluate(element => element.remove());
+    await page.getByRole('textbox', { name: '搜索舰娘' }).fill('');
+    await page.getByRole('button', { name: '循环形态', exact: true }).click();
+    await page.getByRole('textbox', { name: '搜索舰娘' }).fill('Saratoga');
+    const tableRows = page.locator('tbody tr');
+    assert.equal(await tableRows.count(), 2);
+    assert.equal(await tableRows.filter({ hasText: '循环改造 · 已完成' }).count(), 1);
+    await page.getByRole('button', { name: '等级已达标', exact: true }).click();
+    assert.equal(await tableRows.count(), 1);
+    await page.getByRole('textbox', { name: '搜索舰娘' }).fill('不存在的舰娘');
+    await page.getByText('没有符合条件的舰娘。试试更换筛选条件。').waitFor();
+    await page.getByRole('button', { name: '改二名片', exact: true }).click();
+    await page.getByRole('button', { name: '导出高清 PNG', exact: true }).waitFor();
+    await page.waitForFunction(() => ![...document.querySelectorAll('button')].find(button => button.textContent === '导出高清 PNG')?.disabled);
+    assert.ok(await page.locator('.rp-portrait img').count() > 80);
+    assert.ok(await page.locator('.rp-portrait-tile.pending').count() > 0);
+    await page.getByLabel('署名', { exact: true }).fill('测试镇守府');
+    await page.getByLabel('配色', { exact: true }).selectOption('paper');
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: '导出高清 PNG', exact: true }).click();
+    const download = await downloadPromise;
+    const exported = path.join(output, 'badge-demo.png'); await download.saveAs(exported);
+    const png = fs.readFileSync(exported);
+    assert.equal(png.subarray(1, 4).toString(), 'PNG');
+    assert.ok(png.readUInt32BE(16) >= 2000);
+    await page.screenshot({ path: path.join(output, 'badge-preview.png'), fullPage: true });
+    await page.setViewportSize({ width: 380, height: 800 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await page.screenshot({ path: path.join(output, 'badge-mobile.png'), fullPage: true });
+    assert.deepEqual(errors, []);
+    console.log(JSON.stringify({ result: 'PASS', checks: ['逐艘忽略与恢复', '忽略跨刷新保存', '同名船互不影响', '溢出区域背景一致', '循环筛选', '90级边界', '搜索空结果', '头像加载与灰显', '配色与署名', 'PNG下载及像素尺寸', '380px布局', '无页面异常'], png: { width: png.readUInt32BE(16), height: png.readUInt32BE(20) }, output }, null, 2));
+  } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,0 +1,38 @@
+{
+  "name": "poi-plugin-remodel-progress",
+  "version": "0.3.0",
+  "description": "舰娘改造状态筛选与舰队进度名片",
+  "main": "index.js",
+  "license": "MIT",
+  "files": [
+    "index.js",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "check": "node --check index.js && node --check src/core.js && node --check src/App.js && node --check src/badge.js && node --check src/preferences.js && node --check src/window-mode.js && node --check src/host-images.js",
+    "release:check": "npm run check && npm test && npm pack --dry-run",
+    "preview": "node scripts/preview.js"
+  },
+  "peerDependencies": {
+    "react": ">=16.8 <20",
+    "react-redux": ">=7 <10"
+  },
+  "poiPlugin": {
+    "title": "改造航路",
+    "description": "查看未最终改造、等级已达标的舰娘，生成舰队改造进度名片。",
+    "icon": "fa/anchor",
+    "priority": 52
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "esbuild": "^0.25.12",
+    "jsdom": "^26.1.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-redux": "^9.2.0",
+    "redux": "^5.0.1"
+  }
+}

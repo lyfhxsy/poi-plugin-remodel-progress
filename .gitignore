@@ -1,0 +1,13 @@
+node_modules/
+artifacts/
+.preview/
+*.tgz
+
+# Local diagnostics can export the real fleet or control this machine's poi.
+scripts/diagnose-host-images.js
+scripts/export-live-check.js
+scripts/reload-host*.js
+.env
+.env.*
+!.env.example
+*.log
