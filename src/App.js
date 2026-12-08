@@ -5,9 +5,21 @@ const { buildGraph, analyze, filterRows, summarize, LABELS, isFinal, buildBadgeR
 const { drawBadge, downloadBadge, loadBadgeImages, groupBadgeRows } = require('./badge');
 const styles = require('./styles');
 const { browserIgnoreStore, readIgnoreState } = require('./preferences');
+const { buildInventory, requirementsFor, buildUpgradeIndex, finalRequirementsFor, requirementsDiffer } = require('./materials');
 const h = React.createElement;
 const { useMemo, useState, useEffect, useRef } = React;
 const NO_AVATAR = async () => { throw new Error('图片接口暂不可用'); };
+
+function MaterialRequirements({ requirement, emptyText = '下一形态无需额外物品', label = '下一次改造所需物品，数量为持有/需要' }) {
+  if (!requirement.known) return h('div', { className: 'rp-item-note' }, '物品需求数据待补充');
+  if (!requirement.items.length) return h('div', { className: 'rp-item-note' }, requirement.incomplete ? '物品需求数据待补充' : emptyText);
+  return h(React.Fragment, null, h('div', { className: 'rp-items', 'aria-label': label },
+    ...requirement.items.map(item => h('span', {
+      key: item.key, className: `rp-item ${item.enough === null ? 'pending' : item.enough ? 'enough' : 'short'}`,
+      title: `${item.name}：${item.owned === null ? '库存待读取' : `持有 ${item.owned}，需要 ${item.needed}，${item.enough ? '足够' : `还需 ${item.needed - item.owned}`}`}${item.equipment ? '；仅计未锁定、未装备且达到要求星级的装备' : ''}`,
+    }, `${item.enough === null ? '？ ' : item.enough ? '✓ ' : ''}${item.name}${item.needed === null ? '' : ` ${item.owned ?? '?'}/${item.needed}`}`))),
+    requirement.incomplete && h('div', { className: 'rp-item-note' }, '其他物品需求数据待补充'));
+}
 
 function ShipTable({ rows, onToggleIgnore, canIgnore }) {
   return h('div', { className: 'rp-table-wrap' }, h('table', null,
@@ -17,7 +29,11 @@ function ShipTable({ rows, onToggleIgnore, canIgnore }) {
       h('td', { className: 'rp-cell-level' }, `Lv.${row.level}`, row.status === 'leveling' && h('div', { className: 'rp-sub' }, `还差 ${row.remaining} 级`)),
       h('td', { className: 'rp-cell-status' }, h('span', { className: `rp-pill ${row.status}` }, LABELS[row.status]), row.ignored && h('div', { className: 'rp-sub' }, '已忽略')),
       h('td', { className: 'rp-cell-next' }, h('span', { className: 'rp-next-label' }, row.nextName ? `${row.nextName} · Lv.${row.nextLevel}${isFinal(row) ? '（可选切换）' : ''}` : row.status === 'final' ? '已到达最终形态' : '—'),
-        h('details', null, h('summary', null, '判断依据'), h('p', null, row.reason), h('p', null, row.route.map(form => form.name).join(' → '), row.cycle ? ' → ↻' : ''))),
+        row.nextId > 0 && h(MaterialRequirements, { requirement: row.requirement }),
+        h('details', null, h('summary', null, '详情'), h('p', null, row.reason), h('p', null, row.route.map(form => form.name).join(' → '), row.cycle ? ' → ↻' : ''),
+          row.nextId > 0 && requirementsDiffer(row.requirement, row.finalRequirement) && h('div', { className: 'rp-final-items' },
+            h('div', { className: 'rp-sub' }, '至最终改造物品总和'),
+            h(MaterialRequirements, { requirement: row.finalRequirement, emptyText: '无需额外物品', label: '至最终改造所需物品，数量为持有/需要' })))),
       h('td', { className: 'rp-cell-action' }, h('button', { className: 'rp-ignore', disabled: !canIgnore, onClick: () => onToggleIgnore(row), 'aria-label': `${row.ignored ? '取消忽略' : '忽略'} ${row.name} #${row.instanceId}` }, row.ignored ? '取消忽略' : '忽略'))
     )))
   ));
@@ -74,9 +90,7 @@ function ShipList({ rows, accountId, ignoreStore }) {
     notice && h('p', { className: 'rp-ignore-notice', role: 'status' }, notice),
     filtered.length ? h(ShipTable, { rows: filtered.slice(safePage * 50, safePage * 50 + 50), onToggleIgnore: toggleIgnore, canIgnore: !!accountId }) : h('div', { className: 'rp-empty' }, '没有符合条件的舰娘。试试更换筛选条件。'),
     h('div', { className: 'rp-pagination' }, h('span', { 'aria-live': 'polite' }, `筛选结果 ${filtered.length} 艘 · ${safePage + 1} / ${pages} 页`),
-      h('button', { disabled: safePage === 0, onClick: () => setPage(safePage - 1) }, '上一页'), h('button', { disabled: safePage >= pages - 1, onClick: () => setPage(safePage + 1) }, '下一页')),
-    h('details', { className: 'rp-list-help' }, h('summary', null, '改造与忽略规则'),
-      h('p', null, '可改造只看等级，忽略图纸、材料与资源；已完成循环的可选切换不计入待改造。忽略按每艘船保存，不改变改二名片。循环改造达到循环内最高等级要求，即视为最终改造完成。')));
+      h('button', { disabled: safePage === 0, onClick: () => setPage(safePage - 1) }, '上一页'), h('button', { disabled: safePage >= pages - 1, onClick: () => setPage(safePage + 1) }, '下一页')));
 }
 
 function BadgeView({ rows, basic, loadAvatar }) {
@@ -130,10 +144,22 @@ function BadgeView({ rows, basic, loadAvatar }) {
     h('canvas', { ref: canvas, hidden: true, 'aria-hidden': true }));
 }
 
-function App({ ships = {}, master = {}, types = {}, basic = {}, loadAvatar = NO_AVATAR, ignoreStore = browserIgnoreStore, demo = false, onOpenLarge, onReturnToPanel, detached = false, initialTab = 'list' }) {
+function App({ ships = {}, master = {}, types = {}, basic = {}, useitems, resources, equips, upgrades, materialTable, loadAvatar = NO_AVATAR, ignoreStore = browserIgnoreStore, demo = false, onOpenLarge, onReturnToPanel, detached = false, initialTab = 'list' }) {
   const [tab, setTab] = useState(initialTab === 'badge' ? 'badge' : 'list');
   const graph = useMemo(() => buildGraph(master), [master]);
-  const rows = useMemo(() => analyze(ships, graph, types), [ships, graph, types]);
+  const analyzed = useMemo(() => analyze(ships, graph, types), [ships, graph, types]);
+  const inventory = useMemo(() => buildInventory({ useitems, resources, equips, ships }), [useitems, resources, equips, ships]);
+  const upgradeIndex = useMemo(() => buildUpgradeIndex(upgrades), [upgrades]);
+  const rows = useMemo(() => {
+    const byForm = new Map();
+    return analyzed.map(row => {
+      if (!byForm.has(row.masterId)) byForm.set(row.masterId, {
+        requirement: requirementsFor(row.masterId, row.nextId, inventory, materialTable, upgradeIndex),
+        finalRequirement: finalRequirementsFor(row.masterId, graph, inventory, materialTable, upgradeIndex),
+      });
+      return { ...row, ...byForm.get(row.masterId) };
+    });
+  }, [analyzed, graph, inventory, materialTable, upgradeIndex]);
   const badges = useMemo(() => buildBadgeRows(ships, graph, types), [ships, graph, types]);
   const accountId = basic.api_member_id ? String(basic.api_member_id) : '';
   return h('section', { className: 'rp' }, h('style', null, styles),
@@ -147,4 +173,4 @@ function App({ ships = {}, master = {}, types = {}, basic = {}, loadAvatar = NO_
         tab === 'list' ? h(ShipList, { key: accountId, rows, accountId, ignoreStore }) : h(BadgeView, { rows: badges, basic, loadAvatar })));
 }
 
-module.exports = { App, ShipList, BadgeView };
+module.exports = { App, ShipList, BadgeView, MaterialRequirements };

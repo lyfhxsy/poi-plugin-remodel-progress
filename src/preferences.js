@@ -30,33 +30,41 @@ function createIgnoreStore(config) {
   };
 }
 
-// Used by the standalone preview, or hosts without window.config. Keys remain
-// namespaced and account-specific in the renderer's persistent local storage.
-const browserHandlers = new Map();
-const browserIgnoreStore = createIgnoreStore({
+// Keep frequently changed lists out of poi's global config: config.set rewrites
+// the entire CSON file synchronously in Electron's main process.
+function createBrowserIgnoreStore(target, legacyConfig) {
+  const browserHandlers = new Map();
+  return createIgnoreStore({
   get(key, fallback) {
-    if (typeof window === 'undefined') return fallback;
-    const value = window.localStorage.getItem(key);
-    if (value === null) return fallback;
+    if (!target) return fallback;
+    const value = target.localStorage.getItem(key);
+    if (value === null) {
+      const ids = normalizeIds(legacyConfig ? legacyConfig.get(key, fallback) : fallback);
+      // Persist even an empty list so legacy config is read only once per account.
+      target.localStorage.setItem(key, JSON.stringify(ids));
+      return ids;
+    }
     try { return JSON.parse(value); } catch (_) { return fallback; }
   },
-  set(key, value) { window.localStorage.setItem(key, JSON.stringify(value)); },
+  set(key, value) { target.localStorage.setItem(key, JSON.stringify(value)); },
   addListener(_, listener) {
-    if (typeof window === 'undefined') return;
+    if (!target) return;
     const handler = event => { if (event.key?.startsWith(PREFIX)) listener(event.key); };
     browserHandlers.set(listener, handler);
-    window.addEventListener('storage', handler);
+    target.addEventListener('storage', handler);
   },
   removeListener(_, listener) {
     const handler = browserHandlers.get(listener);
-    if (handler && typeof window !== 'undefined') window.removeEventListener('storage', handler);
+    if (handler && target) target.removeEventListener('storage', handler);
     browserHandlers.delete(listener);
   },
-});
+  });
+}
+const browserIgnoreStore = createBrowserIgnoreStore(typeof window === 'undefined' ? undefined : window);
 
 function readIgnoreState(store, accountId) {
   try { return { ids: store.load(accountId), error: '' }; }
   catch (error) { return { ids: [], error: `读取忽略设置失败：${error.message}` }; }
 }
 
-module.exports = { createIgnoreStore, browserIgnoreStore, readIgnoreState, normalizeIds };
+module.exports = { createIgnoreStore, createBrowserIgnoreStore, browserIgnoreStore, readIgnoreState, normalizeIds };

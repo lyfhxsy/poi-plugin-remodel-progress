@@ -14,6 +14,18 @@ poi 的舰娘改造状态筛选与改二进度名片插件。目标宿主为 poi
 
 ## 判定规则
 
+清单在下一形态下方显示这一步所需的物品，数量为“持有/需要”，足够为绿色，不足为红色；不显示燃料、弹药、钢材、铝。库存来自 poi 的 `info.useitems`、`info.resources`、`info.equips`，随宿主数据更新。库存未读取时显示问号，不误报不足。消耗装备仅计未锁定、未装备且达到所需改修星级的装备。
+
+外层的“下一形态无需额外物品”仅表示下一步。最终合计与下一步不同时，在“详情”内展示“至最终改造物品总和”，将剩余各阶段的同种物品需求累加，库存只比较一次。循环形态按现有最终改造规则，只计算进入循环前的必要改造，不累计可选切换。后续数据不完整时保留已知合计并标记待补充。
+
+物品需求优先读取 poi 的 `const.$shipUpgrades`（游戏 `api_mst_shipupgrade`）：图纸、详报、弹射器、航空兵装、新型兵装、海外舰技术及高压缶使用游戏实际提供的字段。新型炮熕兵装资材、工厂资源、开发资材等缺项由舰娘百科“模块:舰娘数据”补充。`api_arms_mat_count` 对应新型兵装资材，不是炮熕资材。
+
+插件加载时立即显示本地缓存或内置数据，同时后台检查 Wiki 修订号；有变化才下载正文。收到包含未覆盖改造的新游戏主数据时，会额外尝试更新一次，同一批缺项在本次加载期间不会反复请求。下载沿用 poi 网络代理；Lua 正文只作为数据解析，绝不执行，解析在 Node 工作线程进行。更新后界面自动刷新，不需要重新安装插件。
+
+缓存保存在 `%APPDATA%/poi/plugin-data/poi-plugin-remodel-progress/materials-v1.json`，异步写入并用临时文件替换，不写 poi 全局配置。断网、解析失败时保留上次成功数据；没有缓存时使用内置快照。内置基线由 [mykanade/poi-plugin-road-to-remodel](https://github.com/mykanade/poi-plugin-road-to-remodel) 的 2026-12-01 `remodelwiki.json` 提取，含少量英文百科补录；MIT 授权保存在 `src/data/LICENSE-mykanade.txt`。
+
+Wiki 原始接口为 `https://zh.kcwiki.cn/api.php?action=query&titles=模块:舰娘数据&prop=revisions&rvprop=ids|timestamp|content&format=json&formatversion=2`。需求按改造前后形态 ID 精确匹配。Wiki 尚未收录时仍展示游戏已知需求，并提示其余需求待补充；新类型物品或无法识别的语法不会被当成“无需物品”。未知材料显示原文，不误标绿色。
+
 **清单的可改造只看等级**，不考虑图纸、战斗详报、资源或其他材料。普通舰娘无后续形态即为最终改造；循环改造必须已进入循环，等级达到整个循环内最高切换等级即算最终改造。例如最高要求90级，则90级完成。已完成循环的可选切换不出现在“等级已达标”中。
 
 **名片只看是否已改二**，与清单的最终改造独立。时雨改二即点亮，无需继续改三；Saratoga Mk.II 即点亮，无需达到全循环最高等级。未持有与持有但尚未改二均灰显。只实装一改的舰娘不显示、不计入分母，呂500、日进甲等特殊终点不会因改造次数多而自动加入。
@@ -45,6 +57,8 @@ poi 的舰娘改造状态筛选与改二进度名片插件。目标宿主为 poi
 npm ci --ignore-scripts
 npm run check
 npm test
+node scripts/materials-check.js
+node scripts/material-source-live-check.js
 node scripts/browser-check.js
 node scripts/layout-check.js
 npm pack --dry-run

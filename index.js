@@ -4,7 +4,7 @@ const { connect } = require('react-redux');
 const React = require('react');
 const { App } = require('./src/App');
 const { createAvatarLoader } = require('./src/host-images');
-const { createIgnoreStore } = require('./src/preferences');
+const { createBrowserIgnoreStore } = require('./src/preferences');
 const { PLUGIN_ID, prepareLargeWindow, returnToNativePanel } = require('./src/window-mode');
 const EMPTY = Object.freeze({});
 const EmptyWindowEnv = React.createContext({});
@@ -40,13 +40,26 @@ try {
   });
 } catch (_) { /* Falls back to Node https outside Electron. */ }
 
+// Portals share this store; separate renderer windows sync via storage events.
+const ignoreStore = typeof window !== 'undefined' ? createBrowserIgnoreStore(window, window.config) : undefined;
+const { createHostMaterialSource } = require('./src/host-material-source');
+const { APPDATA_PATH } = require('views/env');
+const materialSource = createHostMaterialSource(APPDATA_PATH, require('@electron/remote').net);
+
 function HostApp(props) {
+  const [materialState, setMaterialState] = React.useState(materialSource.getSnapshot);
+  React.useEffect(() => {
+    const unsubscribe = materialSource.subscribe(setMaterialState);
+    setMaterialState(materialSource.getSnapshot());
+    void materialSource.start(props.master);
+    return unsubscribe;
+  }, []);
+  React.useEffect(() => { materialSource.observeMaster(props.master); }, [props.master]);
   const env = React.useContext(WindowEnv || EmptyWindowEnv);
   const detached = !!env.window?.isWindowMode;
   const [largeSession, setLargeSession] = React.useState(null);
   const largeWindow = React.useRef(null);
   const loadAvatar = React.useMemo(() => createAvatarLoader(getShipImgPath, props.serverIp, props.graphs, requestImage), [props.serverIp, props.graphs]);
-  const ignoreStore = React.useMemo(() => typeof window !== 'undefined' && window.config ? createIgnoreStore(window.config) : undefined, []);
   const closeLarge = React.useCallback(() => {
     setLargeSession(null);
     hostRemote?.getCurrentWindow().focus();
@@ -73,7 +86,7 @@ function HostApp(props) {
   } : undefined;
   const returnToPanel = props.onReturnToPanel || (detached && hostRemote ? () => returnToNativePanel(window.config, hostRemote, window.dispatch) : undefined);
   return React.createElement(React.Fragment, null,
-    React.createElement(App, { ...props, loadAvatar, ignoreStore, detached, onOpenLarge: detached ? undefined : openLarge, onReturnToPanel: returnToPanel }),
+    React.createElement(App, { ...props, materialTable: materialState.table, loadAvatar, ignoreStore, detached, onOpenLarge: detached ? undefined : openLarge, onReturnToPanel: returnToPanel }),
     !detached && popupPlugin && React.createElement(PluginWindowWrap, { plugin: popupPlugin, ref: largeWindow, closeWindowPortal: closeLarge }));
 }
 
@@ -84,6 +97,11 @@ const ConnectedHostApp = connect(state => ({
   basic: state.info?.basic || EMPTY,
   serverIp: state.info?.server?.ip,
   graphs: state.const?.$graphs || EMPTY,
+  useitems: state.info?.useitems,
+  resources: state.info?.resources,
+  equips: state.info?.equips,
+  upgrades: state.const?.$shipUpgrades,
 }))(HostApp);
 exports.reactClass = ConnectedHostApp;
 exports.windowMode = false;
+exports.pluginDidLoad = () => { void materialSource.start(); };

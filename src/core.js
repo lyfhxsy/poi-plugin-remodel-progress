@@ -68,7 +68,7 @@ function inspectShip(ship, graph, types = {}) {
     reading: form?.api_yomi || '', typeId: positive(form?.api_stype),
     type: types[form?.api_stype]?.api_name || '未知舰种',
     familyId: graph.familyById.get(id) || `unknown-${id}`,
-    status: 'unknown', nextName: '', nextLevel: null, remaining: null,
+    status: 'unknown', nextId: 0, nextName: '', nextLevel: null, remaining: null,
     cycle: graph.cycles.get(id) || null, route: [], reason: '',
   };
   if (!form) { row.reason = '未收到此舰娘的主数据'; return row; }
@@ -88,7 +88,7 @@ function inspectShip(ship, graph, types = {}) {
   if (!next || !validLevel(form.api_afterlv)) {
     row.reason = '后续改造数据不完整'; return row;
   }
-  row.nextName = next.api_name; row.nextLevel = Number(form.api_afterlv);
+  row.nextId = nextId; row.nextName = next.api_name; row.nextLevel = Number(form.api_afterlv);
   row.remaining = Math.max(0, row.nextLevel - level);
   if (row.cycle && row.cycle.threshold === null) {
     row.reason = '循环改造等级数据不完整'; return row;
