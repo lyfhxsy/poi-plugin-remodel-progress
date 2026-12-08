@@ -13,6 +13,10 @@ async function loadAvatar(id) {
   return canvas.toDataURL('image/png');
 }
 fetch('/data.json').then(response => response.json()).then(data => {
+  const loadFurniture=async file=>{
+    const response=await fetch(`/furniture/${file}`);if(!response.ok)throw new Error('预览未附带此家具');
+    const blob=await response.blob();return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});
+  };
   const params = new URLSearchParams(location.search);
   let largeWindow;
   const detached = params.has('detached');
@@ -21,7 +25,7 @@ fetch('/data.json').then(response => response.json()).then(data => {
     largeWindow = window.open(`/?detached=1&tab=${encodeURIComponent(tab)}`, 'remodel-preview-large', 'width=1200,height=850');
   };
   createRoot(document.getElementById('root')).render(React.createElement(App, {
-    ...data, loadAvatar, detached, initialTab: params.get('tab'), onOpenLarge,
+    ...data, loadAvatar, loadFurniture, detached, initialTab: params.get('tab'), onOpenLarge,
     onReturnToPanel: () => { window.opener?.focus(); window.close(); },
   }));
 });

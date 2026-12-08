@@ -1,6 +1,6 @@
 {
   "name": "poi-plugin-remodel-progress",
-  "version": "0.4.1",
+  "version": "0.7.2",
   "description": "舰娘改造状态筛选与舰队进度名片",
   "main": "index.js",
   "license": "MIT",
@@ -12,7 +12,7 @@
   ],
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "check": "node --check index.js && node --check src/core.js && node --check src/App.js && node --check src/badge.js && node --check src/preferences.js && node --check src/window-mode.js && node --check src/host-images.js && node --check src/materials.js && node --check src/wiki-data.js && node --check src/wiki-worker.js && node --check src/material-source.js && node --check src/host-material-source.js",
+    "check": "node --check index.js && node --check src/core.js && node --check src/App.js && node --check src/badge.js && node --check src/preferences.js && node --check src/window-mode.js && node --check src/host-images.js && node --check src/materials.js && node --check src/wiki-data.js && node --check src/wiki-worker.js && node --check src/material-source.js && node --check src/host-material-source.js && node --check src/collection.js && node --check src/furniture.js && node --check src/host-furniture.js && node --check src/classic-badge.js",
     "release:check": "npm run check && npm test && npm pack --dry-run",
     "preview": "node scripts/preview.js"
   },
@@ -34,5 +34,21 @@
     "react-dom": "^18.3.1",
     "react-redux": "^9.2.0",
     "redux": "^5.0.1"
-  }
+  },
+  "author": "lyfhxsy",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lyfhxsy/poi-plugin-remodel-progress.git"
+  },
+  "homepage": "https://github.com/lyfhxsy/poi-plugin-remodel-progress#readme",
+  "bugs": {
+    "url": "https://github.com/lyfhxsy/poi-plugin-remodel-progress/issues"
+  },
+  "keywords": [
+    "poi",
+    "poi-plugin",
+    "kancolle",
+    "remodel",
+    "badge"
+  ]
 }

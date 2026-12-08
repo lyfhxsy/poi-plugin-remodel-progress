@@ -1,0 +1,1651 @@
+[
+  {
+    "key": "floor",
+    "label": "地板",
+    "default": "001",
+    "options": [
+      {
+        "value": "001",
+        "label": "镇守府地板",
+        "file": "floor/001.webp"
+      },
+      {
+        "value": "002",
+        "label": "自然木地板",
+        "file": "floor/002.webp"
+      },
+      {
+        "value": "003",
+        "label": "樱花地板",
+        "file": "floor/003.webp"
+      },
+      {
+        "value": "004",
+        "label": "新緑のフローリング",
+        "file": "floor/004.webp"
+      },
+      {
+        "value": "005",
+        "label": "高級フローリング",
+        "file": "floor/005.webp"
+      },
+      {
+        "value": "006_1",
+        "label": "砂浜の床1",
+        "file": "floor/006_1.webp"
+      },
+      {
+        "value": "006_2",
+        "label": "砂浜の床2",
+        "file": "floor/006_2.webp"
+      },
+      {
+        "value": "007",
+        "label": "ブルーカーペット",
+        "file": "floor/007.webp"
+      },
+      {
+        "value": "009",
+        "label": "白い石版タイル",
+        "file": "floor/009.webp"
+      },
+      {
+        "value": "012",
+        "label": "小花柄カーペット",
+        "file": "floor/012.webp"
+      },
+      {
+        "value": "014",
+        "label": "桜の床",
+        "file": "floor/014.webp"
+      },
+      {
+        "value": "017",
+        "label": "ピンクの床",
+        "file": "floor/017.webp"
+      },
+      {
+        "value": "020",
+        "label": "西欧風カーペット",
+        "file": "floor/020.webp"
+      },
+      {
+        "value": "021",
+        "label": "真っ赤な高級絨毯",
+        "file": "floor/021.webp"
+      },
+      {
+        "value": "022",
+        "label": "真っ白なフワフワ絨毯",
+        "file": "floor/022.webp"
+      },
+      {
+        "value": "023_1",
+        "label": "雪原の床1",
+        "file": "floor/023_1.webp"
+      },
+      {
+        "value": "023_2",
+        "label": "雪原の床2",
+        "file": "floor/023_2.webp"
+      },
+      {
+        "value": "024",
+        "label": "春色の床",
+        "file": "floor/024.webp"
+      },
+      {
+        "value": "025",
+        "label": "青畳",
+        "file": "floor/025.webp"
+      },
+      {
+        "value": "031",
+        "label": "飛行甲板",
+        "file": "floor/031.webp"
+      },
+      {
+        "value": "033",
+        "label": "コンクリート床",
+        "file": "floor/033.webp"
+      },
+      {
+        "value": "034",
+        "label": "ラクガキ床",
+        "file": "floor/034.webp"
+      },
+      {
+        "value": "035",
+        "label": "戦艦タイルの床",
+        "file": "floor/035.webp"
+      },
+      {
+        "value": "037",
+        "label": "い草の畳",
+        "file": "floor/037.webp"
+      },
+      {
+        "value": "038",
+        "label": "浜茶屋の床",
+        "file": "floor/038.webp"
+      },
+      {
+        "value": "039",
+        "label": "卯月の床",
+        "file": "floor/039.webp"
+      }
+    ]
+  },
+  {
+    "key": "wall",
+    "label": "墙纸",
+    "default": "001",
+    "options": [
+      {
+        "value": "001",
+        "label": "普通墙纸",
+        "file": "wall/001.webp"
+      },
+      {
+        "value": "002",
+        "label": "简易墙纸",
+        "file": "wall/002.webp"
+      },
+      {
+        "value": "003",
+        "label": "日式墙纸",
+        "file": "wall/003.webp"
+      },
+      {
+        "value": "004",
+        "label": "緑の壁紙",
+        "file": "wall/004.webp"
+      },
+      {
+        "value": "005",
+        "label": "春仕様の壁紙",
+        "file": "wall/005.webp"
+      },
+      {
+        "value": "007",
+        "label": "チョコレートの壁紙",
+        "file": "wall/007.webp"
+      },
+      {
+        "value": "008",
+        "label": "ポップな壁紙",
+        "file": "wall/008.webp"
+      },
+      {
+        "value": "009",
+        "label": "お菓子作りの壁紙",
+        "file": "wall/009.webp"
+      },
+      {
+        "value": "010",
+        "label": "高級和風壁紙",
+        "file": "wall/010.webp"
+      },
+      {
+        "value": "011",
+        "label": "家具職人の壁紙",
+        "file": "wall/011.webp"
+      },
+      {
+        "value": "012",
+        "label": "秋仕様の壁紙",
+        "file": "wall/012.webp"
+      },
+      {
+        "value": "013",
+        "label": "シンプルモダン壁紙",
+        "file": "wall/013.webp"
+      },
+      {
+        "value": "014",
+        "label": "軍艦色の壁",
+        "file": "wall/014.webp"
+      },
+      {
+        "value": "015",
+        "label": "白い冬の壁紙",
+        "file": "wall/015.webp"
+      },
+      {
+        "value": "016",
+        "label": "青い壁紙",
+        "file": "wall/016.webp"
+      },
+      {
+        "value": "017",
+        "label": "高級赤煉瓦の壁",
+        "file": "wall/017.webp"
+      },
+      {
+        "value": "018",
+        "label": "チェック＆リーフ壁紙",
+        "file": "wall/018.webp"
+      },
+      {
+        "value": "019",
+        "label": "木板の壁",
+        "file": "wall/019.webp"
+      },
+      {
+        "value": "020",
+        "label": "高級木材の壁",
+        "file": "wall/020.webp"
+      },
+      {
+        "value": "021",
+        "label": "折鶴の壁紙",
+        "file": "wall/021.webp"
+      },
+      {
+        "value": "022",
+        "label": "緑の和壁紙",
+        "file": "wall/022.webp"
+      },
+      {
+        "value": "023",
+        "label": "新緑の壁紙",
+        "file": "wall/023.webp"
+      },
+      {
+        "value": "024",
+        "label": "ピンクドット壁紙",
+        "file": "wall/024.webp"
+      },
+      {
+        "value": "026",
+        "label": "冬のモダンアート壁紙",
+        "file": "wall/026.webp"
+      },
+      {
+        "value": "027",
+        "label": "和モダンアート壁紙",
+        "file": "wall/027.webp"
+      },
+      {
+        "value": "028",
+        "label": "桃の節句の壁紙",
+        "file": "wall/028.webp"
+      },
+      {
+        "value": "030",
+        "label": "新春の壁紙",
+        "file": "wall/030.webp"
+      },
+      {
+        "value": "031",
+        "label": "コンクリート壁",
+        "file": "wall/031.webp"
+      },
+      {
+        "value": "032",
+        "label": "ピンクコンクリ壁",
+        "file": "wall/032.webp"
+      },
+      {
+        "value": "033",
+        "label": "龍の壁紙",
+        "file": "wall/033.webp"
+      },
+      {
+        "value": "034",
+        "label": "紅葉の壁紙",
+        "file": "wall/034.webp"
+      },
+      {
+        "value": "035",
+        "label": "春色の壁紙",
+        "file": "wall/035.webp"
+      },
+      {
+        "value": "036",
+        "label": "バー仕様の壁",
+        "file": "wall/036.webp"
+      },
+      {
+        "value": "037",
+        "label": "梅紫の壁紙",
+        "file": "wall/037.webp"
+      },
+      {
+        "value": "038",
+        "label": "梅雨の壁紙",
+        "file": "wall/038.webp"
+      },
+      {
+        "value": "039",
+        "label": "浜茶屋の仮設壁",
+        "file": "wall/039.webp"
+      },
+      {
+        "value": "040",
+        "label": "卯月の壁紙",
+        "file": "wall/040.webp"
+      }
+    ]
+  },
+  {
+    "key": "desk",
+    "label": "桌椅",
+    "default": "000",
+    "options": [
+      {
+        "value": "000",
+        "label": "无",
+        "file": null
+      },
+      {
+        "value": "001",
+        "label": "ただの段ボール",
+        "file": "desk/001.webp"
+      },
+      {
+        "value": "002",
+        "label": "椅子",
+        "file": "desk/002.webp"
+      },
+      {
+        "value": "003",
+        "label": "執務机",
+        "file": "desk/003.webp"
+      },
+      {
+        "value": "005",
+        "label": "提督の机",
+        "file": "desk/005.webp"
+      },
+      {
+        "value": "007",
+        "label": "大将の机",
+        "file": "desk/007.webp"
+      },
+      {
+        "value": "009",
+        "label": "インテリア椅子",
+        "file": "desk/009.webp"
+      },
+      {
+        "value": "011",
+        "label": "教室セット「教卓」",
+        "file": "desk/011.webp"
+      },
+      {
+        "value": "012",
+        "label": "モダンチェア",
+        "file": "desk/012.webp"
+      },
+      {
+        "value": "013",
+        "label": "駆逐艦娘のツリー",
+        "file": "desk/013.webp"
+      },
+      {
+        "value": "015",
+        "label": "秋刀魚の食卓",
+        "file": "desk/015.webp"
+      },
+      {
+        "value": "016",
+        "label": "大人の節分セット",
+        "file": "desk/016.webp"
+      },
+      {
+        "value": "017",
+        "label": "撮影セット",
+        "file": "desk/017.webp"
+      },
+      {
+        "value": "018",
+        "label": "早く出しすぎた炬燵",
+        "file": "desk/018.webp"
+      },
+      {
+        "value": "019",
+        "label": "羽毛布団と枕",
+        "file": "desk/019.webp"
+      },
+      {
+        "value": "020",
+        "label": "煎餅布団",
+        "file": "desk/020.webp"
+      },
+      {
+        "value": "021",
+        "label": "床の間",
+        "file": "desk/021.webp"
+      },
+      {
+        "value": "022",
+        "label": "艦娘専用デスク",
+        "file": "desk/022.webp"
+      },
+      {
+        "value": "023",
+        "label": "提督の麻雀卓",
+        "file": "desk/023.webp"
+      },
+      {
+        "value": "024",
+        "label": "西瓜割りセット",
+        "file": "desk/024.webp"
+      },
+      {
+        "value": "025",
+        "label": "高級ミシン",
+        "file": "desk/025.webp"
+      },
+      {
+        "value": "026",
+        "label": "金剛の紅茶セット",
+        "file": "desk/026.webp"
+      },
+      {
+        "value": "029",
+        "label": "ご家庭用プール",
+        "file": "desk/029.webp"
+      },
+      {
+        "value": "030",
+        "label": "ガラステーブル",
+        "file": "desk/030.webp"
+      },
+      {
+        "value": "032",
+        "label": "シングルベッド",
+        "file": "desk/032.webp"
+      },
+      {
+        "value": "033",
+        "label": "板チョコ型の机",
+        "file": "desk/033.webp"
+      },
+      {
+        "value": "034",
+        "label": "布団と枕",
+        "file": "desk/034.webp"
+      },
+      {
+        "value": "035",
+        "label": "ウッディな執務机",
+        "file": "desk/035.webp"
+      },
+      {
+        "value": "036",
+        "label": "温泉檜風呂",
+        "file": "desk/036.webp"
+      },
+      {
+        "value": "037",
+        "label": "七面鳥のご馳走",
+        "file": "desk/037.webp"
+      },
+      {
+        "value": "038",
+        "label": "雛人形豪華四段飾り",
+        "file": "desk/038.webp"
+      },
+      {
+        "value": "040",
+        "label": "提督の書斎机",
+        "file": "desk/040.webp"
+      },
+      {
+        "value": "041",
+        "label": "原稿机",
+        "file": "desk/041.webp"
+      },
+      {
+        "value": "042a",
+        "label": "ご家庭用プール「夏」",
+        "file": "desk/042a.webp"
+      },
+      {
+        "value": "042b",
+        "label": "ご家庭用プール「他」",
+        "file": "desk/042b.webp"
+      },
+      {
+        "value": "043",
+        "label": "秋刀魚の食卓",
+        "file": "desk/043.webp"
+      },
+      {
+        "value": "045",
+        "label": "白と青のツリー",
+        "file": "desk/045.webp"
+      },
+      {
+        "value": "046",
+        "label": "鎮守府初詣セット",
+        "file": "desk/046.webp"
+      },
+      {
+        "value": "047",
+        "label": "年越し蕎麦",
+        "file": "desk/047.webp"
+      },
+      {
+        "value": "048",
+        "label": "チョコレートキッチン",
+        "file": "desk/048.webp"
+      },
+      {
+        "value": "049",
+        "label": "洋酒＆ワイン棚",
+        "file": "desk/049.webp"
+      },
+      {
+        "value": "050",
+        "label": "温泉岩風呂",
+        "file": "desk/050.webp"
+      },
+      {
+        "value": "051",
+        "label": "紫陽花鉢の提督机",
+        "file": "desk/051.webp"
+      },
+      {
+        "value": "052",
+        "label": "水風呂",
+        "file": "desk/052.webp"
+      },
+      {
+        "value": "052a",
+        "label": "水風呂「水」",
+        "file": "desk/052a.webp"
+      },
+      {
+        "value": "052b",
+        "label": "水風呂「妖」",
+        "file": "desk/052b.webp"
+      },
+      {
+        "value": "053",
+        "label": "鎮守府浜茶屋",
+        "file": "desk/053.webp"
+      },
+      {
+        "value": "054",
+        "label": "鎮守府秋祭りの屋台",
+        "file": "desk/054.webp"
+      },
+      {
+        "value": "055a",
+        "label": "鎮守府秋祭りの射的「下」",
+        "file": "desk/055a.webp"
+      },
+      {
+        "value": "055b",
+        "label": "鎮守府秋祭りの射的「上」",
+        "file": "desk/055b.webp"
+      },
+      {
+        "value": "056",
+        "label": "鎮守府秋刀魚祭り",
+        "file": "desk/056.webp"
+      },
+      {
+        "value": "057",
+        "label": "七面鳥のディナー",
+        "file": "desk/057.webp"
+      },
+      {
+        "value": "058",
+        "label": "年末年始の提督大奮発",
+        "file": "desk/058.webp"
+      },
+      {
+        "value": "059",
+        "label": "睦月の机",
+        "file": "desk/059.webp"
+      },
+      {
+        "value": "060",
+        "label": "提督のクッキーキッチン",
+        "file": "desk/060.webp"
+      },
+      {
+        "value": "061a",
+        "label": "提督の作る食卓「朝ごはん」",
+        "file": "desk/061a.webp"
+      },
+      {
+        "value": "061b",
+        "label": "提督の作る食卓「カレー」",
+        "file": "desk/061b.webp"
+      },
+      {
+        "value": "061c",
+        "label": "提督の作る食卓「フーカデン」",
+        "file": "desk/061c.webp"
+      },
+      {
+        "value": "062",
+        "label": "卯月の机",
+        "file": "desk/062.webp"
+      }
+    ]
+  },
+  {
+    "key": "object",
+    "label": "墙面装饰",
+    "default": "000",
+    "options": [
+      {
+        "value": "000",
+        "label": "无",
+        "file": null
+      },
+      {
+        "value": "002",
+        "label": "壁掛け古時計",
+        "file": "object/002.webp"
+      },
+      {
+        "value": "003",
+        "label": "お詫び掛け軸",
+        "file": "object/003.webp"
+      },
+      {
+        "value": "004",
+        "label": "ステンドグラス",
+        "file": "object/004.webp"
+      },
+      {
+        "value": "005",
+        "label": "鹿のオブジェ",
+        "file": "object/005.webp"
+      },
+      {
+        "value": "006",
+        "label": "「海上護衛」掛け軸",
+        "file": "object/006.webp"
+      },
+      {
+        "value": "007",
+        "label": "花の絵画",
+        "file": "object/007.webp"
+      },
+      {
+        "value": "008",
+        "label": "「20万の感謝」掛け軸",
+        "file": "object/008.webp"
+      },
+      {
+        "value": "009",
+        "label": "「100万の感謝」掛け軸",
+        "file": "object/009.webp"
+      },
+      {
+        "value": "010",
+        "label": "???",
+        "file": "object/010.webp"
+      },
+      {
+        "value": "011",
+        "label": "「夜戦」掛け軸",
+        "file": "object/011.webp"
+      },
+      {
+        "value": "012",
+        "label": "「50万の感謝」掛け軸",
+        "file": "object/012.webp"
+      },
+      {
+        "value": "013",
+        "label": "「謹賀新年」掛け軸",
+        "file": "object/013.webp"
+      },
+      {
+        "value": "014",
+        "label": "「80万の感謝」掛け軸",
+        "file": "object/014.webp"
+      },
+      {
+        "value": "015",
+        "label": "古い世界地図",
+        "file": "object/015.webp"
+      },
+      {
+        "value": "016",
+        "label": "「なのです」掛け軸",
+        "file": "object/016.webp"
+      },
+      {
+        "value": "017",
+        "label": "「第六駆逐隊」掛け軸",
+        "file": "object/017.webp"
+      },
+      {
+        "value": "019",
+        "label": "小さな観葉植物",
+        "file": "object/019.webp"
+      },
+      {
+        "value": "021",
+        "label": "「舞鶴鎮守府」掛け軸",
+        "file": "object/021.webp"
+      },
+      {
+        "value": "022",
+        "label": "アレンジメント",
+        "file": "object/022.webp"
+      },
+      {
+        "value": "023",
+        "label": "壁掛け図上演習セット",
+        "file": "object/023.webp"
+      },
+      {
+        "value": "024",
+        "label": "「150万の感謝」掛け軸",
+        "file": "object/024.webp"
+      },
+      {
+        "value": "025",
+        "label": "「180万の感謝」掛け軸",
+        "file": "object/025.webp"
+      },
+      {
+        "value": "026",
+        "label": "「一周年記念」掛け軸",
+        "file": "object/026.webp"
+      },
+      {
+        "value": "027",
+        "label": "怪獣映画ポスター",
+        "file": "object/027.webp"
+      },
+      {
+        "value": "028",
+        "label": "富士山の壁画",
+        "file": "object/028.webp"
+      },
+      {
+        "value": "029",
+        "label": "戦艦映画ポスター",
+        "file": "object/029.webp"
+      },
+      {
+        "value": "031",
+        "label": "試作艦戦ポスター",
+        "file": "object/031.webp"
+      },
+      {
+        "value": "032",
+        "label": "教室セット「黒板」",
+        "file": "object/032.webp"
+      },
+      {
+        "value": "033",
+        "label": "「200万の感謝」掛け軸",
+        "file": "object/033.webp"
+      },
+      {
+        "value": "034",
+        "label": "「迷彩主義」掛け軸",
+        "file": "object/034.webp"
+      },
+      {
+        "value": "035",
+        "label": "大きな古時計",
+        "file": "object/035.webp"
+      },
+      {
+        "value": "036",
+        "label": "「横須賀鎮守府」掛け軸",
+        "file": "object/036.webp"
+      },
+      {
+        "value": "037",
+        "label": "「ありがとう」掛け軸",
+        "file": "object/037.webp"
+      },
+      {
+        "value": "038",
+        "label": "冬の飾り付け",
+        "file": "object/038.webp"
+      },
+      {
+        "value": "039",
+        "label": "新春掛け軸二〇一五",
+        "file": "object/039.webp"
+      },
+      {
+        "value": "040",
+        "label": "しめ飾り",
+        "file": "object/040.webp"
+      },
+      {
+        "value": "041",
+        "label": "「250万の感謝」掛け軸",
+        "file": "object/041.webp"
+      },
+      {
+        "value": "042a",
+        "label": "武蔵の掛け軸「私は此処だ」",
+        "file": "object/042a.webp"
+      },
+      {
+        "value": "042b",
+        "label": "武蔵の掛け軸「おかえりなさい」",
+        "file": "object/042b.webp"
+      },
+      {
+        "value": "043",
+        "label": "富嶽タイル画",
+        "file": "object/043.webp"
+      },
+      {
+        "value": "044",
+        "label": "「二周年記念」掛け軸",
+        "file": "object/044.webp"
+      },
+      {
+        "value": "045a",
+        "label": "「300万の感謝」掛け軸「上」",
+        "file": "object/045a.webp"
+      },
+      {
+        "value": "045b",
+        "label": "「300万の感謝」掛け軸「下」",
+        "file": "object/045b.webp"
+      },
+      {
+        "value": "046",
+        "label": "艦隊氷旗",
+        "file": "object/046.webp"
+      },
+      {
+        "value": "047",
+        "label": "「観艦式」掛け軸",
+        "file": "object/047.webp"
+      },
+      {
+        "value": "048",
+        "label": "「ラバウル基地」掛け軸",
+        "file": "object/048.webp"
+      },
+      {
+        "value": "049",
+        "label": "「ブイン基地」掛け軸",
+        "file": "object/049.webp"
+      },
+      {
+        "value": "050",
+        "label": "艦隊大漁旗",
+        "file": "object/050.webp"
+      },
+      {
+        "value": "051",
+        "label": "「トラック泊地」掛け軸",
+        "file": "object/051.webp"
+      },
+      {
+        "value": "052a",
+        "label": "夜のお詫び掛け軸(壱)",
+        "file": "object/052a.webp"
+      },
+      {
+        "value": "052b",
+        "label": "夜のお詫び掛け軸(壱)「探照灯」",
+        "file": "object/052b.webp"
+      },
+      {
+        "value": "053",
+        "label": "夜のお詫び掛け軸(弐)",
+        "file": "object/053.webp"
+      },
+      {
+        "value": "054",
+        "label": "艦隊安全お飾り",
+        "file": "object/054.webp"
+      },
+      {
+        "value": "055",
+        "label": "「呉鎮守府」掛け軸",
+        "file": "object/055.webp"
+      },
+      {
+        "value": "056",
+        "label": "「佐世保鎮守府」掛け軸",
+        "file": "object/056.webp"
+      },
+      {
+        "value": "057",
+        "label": "航空母艦ステンドグラス",
+        "file": "object/057.webp"
+      },
+      {
+        "value": "058",
+        "label": "航空戦艦ステンドグラス",
+        "file": "object/058.webp"
+      },
+      {
+        "value": "059",
+        "label": "「春の一番」掛け軸",
+        "file": "object/059.webp"
+      },
+      {
+        "value": "060",
+        "label": "春の乙型姉妹パネル",
+        "file": "object/060.webp"
+      },
+      {
+        "value": "061a",
+        "label": "卯月の掛け軸「上」",
+        "file": "object/061a.webp"
+      },
+      {
+        "value": "061b",
+        "label": "卯月の掛け軸「下」",
+        "file": "object/061b.webp"
+      },
+      {
+        "value": "062",
+        "label": "「三周年記念」掛け軸",
+        "file": "object/062.webp"
+      }
+    ]
+  },
+  {
+    "key": "chest",
+    "label": "陈设",
+    "default": "000",
+    "options": [
+      {
+        "value": "000",
+        "label": "无",
+        "file": null
+      },
+      {
+        "value": "003",
+        "label": "サイドボード",
+        "file": "chest/003.webp"
+      },
+      {
+        "value": "004",
+        "label": "「霧」の桐箪笥",
+        "file": "chest/004.webp"
+      },
+      {
+        "value": "005",
+        "label": "節分「豆まき」セット",
+        "file": "chest/005.webp"
+      },
+      {
+        "value": "006",
+        "label": "暖炉",
+        "file": "chest/006.webp"
+      },
+      {
+        "value": "007",
+        "label": "チョコケーキと紅茶セット",
+        "file": "chest/007.webp"
+      },
+      {
+        "value": "008",
+        "label": "「長門」「陸奥」の雛人形",
+        "file": "chest/008.webp"
+      },
+      {
+        "value": "009",
+        "label": "エレガントボード",
+        "file": "chest/009.webp"
+      },
+      {
+        "value": "010",
+        "label": "鎮守府のツリー",
+        "file": "chest/010.webp"
+      },
+      {
+        "value": "011",
+        "label": "メルヘンシェルフ",
+        "file": "chest/011.webp"
+      },
+      {
+        "value": "012",
+        "label": "やかんストーブ",
+        "file": "chest/012.webp"
+      },
+      {
+        "value": "013",
+        "label": "クラシックシェルフ",
+        "file": "chest/013.webp"
+      },
+      {
+        "value": "014",
+        "label": "重巡模型と桐箪笥",
+        "file": "chest/014.webp"
+      },
+      {
+        "value": "015",
+        "label": "「赤城」模型と桐箪笥",
+        "file": "chest/015.webp"
+      },
+      {
+        "value": "016",
+        "label": "「長門」模型と桐箪笥",
+        "file": "chest/016.webp"
+      },
+      {
+        "value": "017",
+        "label": "折り畳み机",
+        "file": "chest/017.webp"
+      },
+      {
+        "value": "019",
+        "label": "ハンガーラック",
+        "file": "chest/019.webp"
+      },
+      {
+        "value": "020",
+        "label": "ドレッサー",
+        "file": "chest/020.webp"
+      },
+      {
+        "value": "022",
+        "label": "Z旗の暖炉",
+        "file": "chest/022.webp"
+      },
+      {
+        "value": "023",
+        "label": "緑のプランター",
+        "file": "chest/023.webp"
+      },
+      {
+        "value": "024",
+        "label": "模様替えお掃除セット",
+        "file": "chest/024.webp"
+      },
+      {
+        "value": "025",
+        "label": "しょうぶ和箪笥",
+        "file": "chest/025.webp"
+      },
+      {
+        "value": "026",
+        "label": "診療台セット",
+        "file": "chest/026.webp"
+      },
+      {
+        "value": "027",
+        "label": "教室セット「机」",
+        "file": "chest/027.webp"
+      },
+      {
+        "value": "028",
+        "label": "「武蔵」模型と桐箪笥",
+        "file": "chest/028.webp"
+      },
+      {
+        "value": "029a",
+        "label": "「加賀」模型と桐箪笥「航空母」",
+        "file": "chest/029a.webp"
+      },
+      {
+        "value": "029b",
+        "label": "「加賀」模型と桐箪笥「航空母+妖精」",
+        "file": "chest/029b.webp"
+      },
+      {
+        "value": "029c",
+        "label": "「加賀」模型と桐箪笥「ヘリ空母」",
+        "file": "chest/029c.webp"
+      },
+      {
+        "value": "029d",
+        "label": "「加賀」模型と桐箪笥「ヘリ空母+妖精」",
+        "file": "chest/029d.webp"
+      },
+      {
+        "value": "030",
+        "label": "だるま",
+        "file": "chest/030.webp"
+      },
+      {
+        "value": "032",
+        "label": "夏先取りセット",
+        "file": "chest/032.webp"
+      },
+      {
+        "value": "033",
+        "label": "リゾートセット",
+        "file": "chest/033.webp"
+      },
+      {
+        "value": "034",
+        "label": "書斎本棚",
+        "file": "chest/034.webp"
+      },
+      {
+        "value": "036",
+        "label": "門松",
+        "file": "chest/036.webp"
+      },
+      {
+        "value": "037",
+        "label": "日本酒＆ウィスキー棚",
+        "file": "chest/037.webp"
+      },
+      {
+        "value": "038a",
+        "label": "脱衣所「バスタオル」",
+        "file": "chest/038a.webp"
+      },
+      {
+        "value": "038b",
+        "label": "脱衣所「航」",
+        "file": "chest/038b.webp"
+      },
+      {
+        "value": "038c",
+        "label": "脱衣所「軽母」",
+        "file": "chest/038c.webp"
+      },
+      {
+        "value": "038d",
+        "label": "脱衣所「戦」",
+        "file": "chest/038d.webp"
+      },
+      {
+        "value": "038e",
+        "label": "脱衣所「駆逐」",
+        "file": "chest/038e.webp"
+      },
+      {
+        "value": "038f",
+        "label": "脱衣所「潜」",
+        "file": "chest/038f.webp"
+      },
+      {
+        "value": "038g",
+        "label": "脱衣所",
+        "file": "chest/038g.webp"
+      },
+      {
+        "value": "039",
+        "label": "レインコート＆傘掛け",
+        "file": "chest/039.webp"
+      },
+      {
+        "value": "040",
+        "label": "業務用かき氷機",
+        "file": "chest/040.webp"
+      },
+      {
+        "value": "041",
+        "label": "北方迷彩な桐箪笥",
+        "file": "chest/041.webp"
+      },
+      {
+        "value": "042",
+        "label": "鎮守府お茶会セット",
+        "file": "chest/042.webp"
+      }
+    ]
+  },
+  {
+    "key": "window",
+    "label": "窗户",
+    "default": "001",
+    "options": [
+      {
+        "value": "001",
+        "label": "红窗帘",
+        "file": "window/001.webp",
+        "type": 1
+      },
+      {
+        "value": "002",
+        "label": "绿窗帘",
+        "file": "window/002.webp",
+        "type": 1
+      },
+      {
+        "value": "003",
+        "label": "蓝窗帘",
+        "file": "window/003.webp",
+        "type": 1
+      },
+      {
+        "value": "004",
+        "label": "鎮守府新年飾り",
+        "file": "window/004.webp",
+        "type": 0
+      },
+      {
+        "value": "005",
+        "label": "破魔矢の窓",
+        "file": "window/005.webp",
+        "type": 0
+      },
+      {
+        "value": "006",
+        "label": "ちょっとゴージャスな窓",
+        "file": "window/006.webp",
+        "type": 1
+      },
+      {
+        "value": "007",
+        "label": "晩秋の高級和窓",
+        "file": "window/007.webp",
+        "type": 0
+      },
+      {
+        "value": "008",
+        "label": "青い上品な大窓",
+        "file": "window/008.webp",
+        "type": 1
+      },
+      {
+        "value": "009",
+        "label": "広く開いた大窓",
+        "file": "window/009.webp",
+        "type": 0
+      },
+      {
+        "value": "010",
+        "label": "白いカーテンの小窓",
+        "file": "window/010.webp",
+        "type": 2
+      },
+      {
+        "value": "011",
+        "label": "桃の節句の窓",
+        "file": "window/011.webp",
+        "type": 0
+      },
+      {
+        "value": "012",
+        "label": "爽やかな窓",
+        "file": "window/012.webp",
+        "type": 3
+      },
+      {
+        "value": "013",
+        "label": "てるてる坊主の窓",
+        "file": "window/013.webp",
+        "type": 0
+      },
+      {
+        "value": "014",
+        "label": "紫陽花の窓",
+        "file": "window/014.webp",
+        "type": 0
+      },
+      {
+        "value": "015",
+        "label": "お花見窓",
+        "file": "window/015.webp",
+        "type": 0
+      },
+      {
+        "value": "016",
+        "label": "鉄格子の窓",
+        "file": "window/016.webp",
+        "type": 1
+      },
+      {
+        "value": "017",
+        "label": "お月見窓",
+        "file": "window/017.webp",
+        "type": 1
+      },
+      {
+        "value": "018",
+        "label": "防空加工窓",
+        "file": "window/018.webp",
+        "type": 3
+      },
+      {
+        "value": "019",
+        "label": "障子デラックス",
+        "file": "window/019.webp",
+        "type": 1
+      },
+      {
+        "value": "020",
+        "label": "シンプルフレーム1型",
+        "file": "window/020.webp",
+        "type": 1
+      },
+      {
+        "value": "021",
+        "label": "シンプルフレーム2型",
+        "file": "window/021.webp",
+        "type": 1
+      },
+      {
+        "value": "022",
+        "label": "豪華なお月見窓",
+        "file": "window/022.webp",
+        "type": 0
+      },
+      {
+        "value": "023",
+        "label": "シンプルなすだれ窓",
+        "file": "window/023.webp",
+        "type": 1
+      },
+      {
+        "value": "024",
+        "label": "すだれ窓",
+        "file": "window/024.webp",
+        "type": 3
+      },
+      {
+        "value": "025",
+        "label": "昔ながらのすりガラス",
+        "file": "window/025.webp",
+        "type": 3
+      },
+      {
+        "value": "026",
+        "label": "艦娘による冬の窓",
+        "file": "window/026.webp",
+        "type": 1
+      },
+      {
+        "value": "027",
+        "label": "冬のステンドグラス",
+        "file": "window/027.webp",
+        "type": 0
+      },
+      {
+        "value": "028",
+        "label": "おしゃれな格子窓",
+        "file": "window/028.webp",
+        "type": 3
+      },
+      {
+        "value": "029",
+        "label": "障子",
+        "file": "window/029.webp",
+        "type": 3
+      },
+      {
+        "value": "030",
+        "label": "春の高級窓",
+        "file": "window/030.webp",
+        "type": 0
+      },
+      {
+        "value": "031",
+        "label": "七夕飾りの窓",
+        "file": "window/031.webp",
+        "type": 0
+      },
+      {
+        "value": "032",
+        "label": "蚊取り線香の窓",
+        "file": "window/032.webp",
+        "type": 0
+      },
+      {
+        "value": "033",
+        "label": "鎮守府風鈴",
+        "file": "window/033.webp",
+        "type": 0
+      },
+      {
+        "value": "034a",
+        "label": "花火の窓",
+        "file": "window/034a.webp",
+        "type": 0
+      },
+      {
+        "value": "034b",
+        "label": "花火の窓「赤」",
+        "file": "window/034b.webp",
+        "type": 0
+      },
+      {
+        "value": "034c",
+        "label": "花火の窓「白」",
+        "file": "window/034c.webp",
+        "type": 0
+      },
+      {
+        "value": "034d",
+        "label": "花火の窓「黄」",
+        "file": "window/034d.webp",
+        "type": 0
+      },
+      {
+        "value": "034e",
+        "label": "花火の窓「青」",
+        "file": "window/034e.webp",
+        "type": 0
+      },
+      {
+        "value": "035",
+        "label": "秋の気配な窓",
+        "file": "window/035.webp",
+        "type": 0
+      },
+      {
+        "value": "036a",
+        "label": "「ビール」",
+        "file": "window/036a.webp",
+        "type": 0
+      },
+      {
+        "value": "036b",
+        "label": "「ウィスキー」",
+        "file": "window/036b.webp",
+        "type": 0
+      },
+      {
+        "value": "036c",
+        "label": "「酒」",
+        "file": "window/036c.webp",
+        "type": 0
+      },
+      {
+        "value": "036d",
+        "label": "\"「ワイン」",
+        "file": "window/036d.webp",
+        "type": 0
+      },
+      {
+        "value": "036e",
+        "label": "「ジュース」",
+        "file": "window/036e.webp",
+        "type": 0
+      },
+      {
+        "value": "036f",
+        "label": "「糧食」",
+        "file": "window/036f.webp",
+        "type": 0
+      },
+      {
+        "value": "036g",
+        "label": "「ビール+秋刀」",
+        "file": "window/036g.webp",
+        "type": 0
+      },
+      {
+        "value": "036i",
+        "label": "「ウィスキー+秋刀」",
+        "file": "window/036i.webp",
+        "type": 0
+      },
+      {
+        "value": "036h",
+        "label": "「酒+秋刀」",
+        "file": "window/036h.webp",
+        "type": 0
+      },
+      {
+        "value": "036j",
+        "label": "「ワイン+秋刀」",
+        "file": "window/036j.webp",
+        "type": 0
+      },
+      {
+        "value": "036s",
+        "label": "「糧食+秋刀」",
+        "file": "window/036s.webp",
+        "type": 0
+      },
+      {
+        "value": "036k",
+        "label": "「ビール+七面鳥」",
+        "file": "window/036k.webp",
+        "type": 0
+      },
+      {
+        "value": "036l",
+        "label": "「ウィスキー+オードブル」",
+        "file": "window/036l.webp",
+        "type": 0
+      },
+      {
+        "value": "036m",
+        "label": "「酒+スイーツ」",
+        "file": "window/036m.webp",
+        "type": 0
+      },
+      {
+        "value": "036n",
+        "label": "「ワイン+パネットーネ」",
+        "file": "window/036n.webp",
+        "type": 0
+      },
+      {
+        "value": "036o",
+        "label": "「ジュース+ケーキ」",
+        "file": "window/036o.webp",
+        "type": 0
+      },
+      {
+        "value": "036p",
+        "label": "「ワイン+シュトーレン」",
+        "file": "window/036p.webp",
+        "type": 0
+      },
+      {
+        "value": "036q",
+        "label": "「イタリアワイン+パスタ」",
+        "file": "window/036q.webp",
+        "type": 0
+      },
+      {
+        "value": "036r",
+        "label": "「糧食+ターキー」",
+        "file": "window/036r.webp",
+        "type": 0
+      },
+      {
+        "value": "036z",
+        "label": "「ビール+牛丼」",
+        "file": "window/036z.webp",
+        "type": 0
+      },
+      {
+        "value": "036t",
+        "label": "「ウィスキー+牛皿」",
+        "file": "window/036t.webp",
+        "type": 0
+      },
+      {
+        "value": "036u",
+        "label": "「酒+牛丼」",
+        "file": "window/036u.webp",
+        "type": 0
+      },
+      {
+        "value": "036v",
+        "label": "「ワイン+牛皿」",
+        "file": "window/036v.webp",
+        "type": 0
+      },
+      {
+        "value": "036w",
+        "label": "「ジュース+菱餅+ひなあられ」",
+        "file": "window/036w.webp",
+        "type": 0
+      },
+      {
+        "value": "036x",
+        "label": "「イタリアワイン+牛皿」",
+        "file": "window/036x.webp",
+        "type": 0
+      },
+      {
+        "value": "036y",
+        "label": "「糧食+お持ち帰り牛丼」",
+        "file": "window/036y.webp",
+        "type": 0
+      },
+      {
+        "value": "037",
+        "label": "梅雨の緑カーテン窓",
+        "file": "window/037.webp",
+        "type": 0
+      },
+      {
+        "value": "038",
+        "label": "鬼灯の花の窓",
+        "file": "window/038.webp",
+        "type": 0
+      },
+      {
+        "value": "039",
+        "label": "浜茶屋の窓",
+        "file": "window/039.webp",
+        "type": 0
+      },
+      {
+        "value": "040",
+        "label": "睦月の窓",
+        "file": "window/040.webp",
+        "type": 0
+      },
+      {
+        "value": "041",
+        "label": "卯月の窓",
+        "file": "window/041.webp",
+        "type": 0
+      }
+    ]
+  },
+  {
+    "key": "outside",
+    "label": "窗外景色",
+    "default": "day",
+    "options": [
+      {
+        "value": "day",
+        "label": "白天",
+        "file": null
+      },
+      {
+        "value": "rise",
+        "label": "日出",
+        "file": null
+      },
+      {
+        "value": "set",
+        "label": "日落",
+        "file": null
+      },
+      {
+        "value": "eve",
+        "label": "夜晚",
+        "file": null
+      },
+      {
+        "value": "night",
+        "label": "深夜",
+        "file": null
+      }
+    ]
+  }
+]

@@ -44,6 +44,9 @@ try {
 const ignoreStore = typeof window !== 'undefined' ? createBrowserIgnoreStore(window, window.config) : undefined;
 const { createHostMaterialSource } = require('./src/host-material-source');
 const { APPDATA_PATH } = require('views/env');
+const avatarCacheDir = require('path').join(APPDATA_PATH, 'plugin-data', 'poi-plugin-remodel-progress', 'portraits');
+const { createFurnitureLoader } = require('./src/host-furniture');
+const loadFurniture = createFurnitureLoader();
 const materialSource = createHostMaterialSource(APPDATA_PATH, require('@electron/remote').net);
 
 function HostApp(props) {
@@ -59,7 +62,7 @@ function HostApp(props) {
   const detached = !!env.window?.isWindowMode;
   const [largeSession, setLargeSession] = React.useState(null);
   const largeWindow = React.useRef(null);
-  const loadAvatar = React.useMemo(() => createAvatarLoader(getShipImgPath, props.serverIp, props.graphs, requestImage), [props.serverIp, props.graphs]);
+  const loadAvatar = React.useMemo(() => createAvatarLoader(getShipImgPath, props.serverIp, props.graphs, requestImage, requestImage, { cacheDir: avatarCacheDir }), [props.serverIp, props.graphs]);
   const closeLarge = React.useCallback(() => {
     setLargeSession(null);
     hostRemote?.getCurrentWindow().focus();
@@ -86,7 +89,7 @@ function HostApp(props) {
   } : undefined;
   const returnToPanel = props.onReturnToPanel || (detached && hostRemote ? () => returnToNativePanel(window.config, hostRemote, window.dispatch) : undefined);
   return React.createElement(React.Fragment, null,
-    React.createElement(App, { ...props, materialTable: materialState.table, loadAvatar, ignoreStore, detached, onOpenLarge: detached ? undefined : openLarge, onReturnToPanel: returnToPanel }),
+    React.createElement(App, { ...props, materialTable: materialState.table, loadAvatar, loadFurniture, ignoreStore, detached, onOpenLarge: detached ? undefined : openLarge, onReturnToPanel: returnToPanel }),
     !detached && popupPlugin && React.createElement(PluginWindowWrap, { plugin: popupPlugin, ref: largeWindow, closeWindowPortal: closeLarge }));
 }
 
@@ -96,6 +99,7 @@ const ConnectedHostApp = connect(state => ({
   types: state.const?.$shipTypes || EMPTY,
   basic: state.info?.basic || EMPTY,
   serverIp: state.info?.server?.ip,
+  serverName: state.info?.server?.name,
   graphs: state.const?.$graphs || EMPTY,
   useitems: state.info?.useitems,
   resources: state.info?.resources,

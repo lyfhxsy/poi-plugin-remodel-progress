@@ -2,7 +2,7 @@
 
 const React = require('react');
 const { buildGraph, analyze, filterRows, summarize, LABELS, isFinal, buildBadgeRows, summarizeBadge } = require('./core');
-const { drawBadge, downloadBadge, loadBadgeImages, groupBadgeRows } = require('./badge');
+const { ProgressView, BadgeView } = require('./collection');
 const styles = require('./styles');
 const { browserIgnoreStore, readIgnoreState } = require('./preferences');
 const { buildInventory, requirementsFor, buildUpgradeIndex, finalRequirementsFor, requirementsDiffer } = require('./materials');
@@ -93,59 +93,9 @@ function ShipList({ rows, accountId, ignoreStore }) {
       h('button', { disabled: safePage === 0, onClick: () => setPage(safePage - 1) }, '上一页'), h('button', { disabled: safePage >= pages - 1, onClick: () => setPage(safePage + 1) }, '下一页')));
 }
 
-function BadgeView({ rows, basic, loadAvatar }) {
-  const [theme, setTheme] = useState('ocean');
-  const [title, setTitle] = useState('我的改二舰队');
-  const [name, setName] = useState('');
-  const [images, setImages] = useState(new Map());
-  const [progress, setProgress] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [retry, setRetry] = useState(0);
-  const [error, setError] = useState('');
-  const canvas = useRef(null);
-  const totals = useMemo(() => summarizeBadge(rows), [rows]);
-  const groups = useMemo(() => groupBadgeRows(rows), [rows]);
-  const date = useMemo(() => new Date().toLocaleDateString('zh-CN'), []);
-  const displayName = name || basic.api_nickname || '我的镇守府';
-  useEffect(() => {
-    let stopped = false;
-    setLoading(true); setProgress(0);
-    loadBadgeImages(rows, loadAvatar, canvas.current.ownerDocument.defaultView, done => setProgress(done), () => stopped)
-      .then(result => { if (!stopped) { setImages(result); setLoading(false); } })
-      .catch(e => { if (!stopped) { setError(e.message); setLoading(false); } });
-    return () => { stopped = true; };
-  }, [rows, loadAvatar, retry]);
-  useEffect(() => {
-    try { drawBadge(canvas.current, rows, { theme, title, name: displayName, date }, images); setError(''); }
-    catch (e) { setError(e.message); }
-  }, [rows, images, theme, title, displayName, date]);
-  return h(React.Fragment, null,
-    h('div', { className: 'rp-badge-controls' },
-      h('label', null, '名片标题', h('input', { type: 'text', maxLength: 32, value: title, onChange: e => setTitle(e.target.value) })),
-      h('label', null, '署名', h('input', { type: 'text', maxLength: 32, placeholder: basic.api_nickname || '我的镇守府', value: name, onChange: e => setName(e.target.value) })),
-      h('label', null, '配色', h('select', { 'aria-label': '配色', value: theme, onChange: e => setTheme(e.target.value) }, h('option', { value: 'ocean' }, '深海薄荷'), h('option', { value: 'paper' }, '航海手记')))),
-    h('div', { className: 'rp-toolbar' }, h('button', { className: 'rp-primary', disabled: loading || !rows.length, onClick: async () => {
-      try { await downloadBadge(canvas.current); setError(''); } catch (e) { setError(`导出失败：${e.message}`); }
-    } }, loading ? `头像加载中 ${progress}/${rows.length}` : '导出高清 PNG'),
-    !loading && images.size < rows.length && h('button', { onClick: () => setRetry(value => value + 1) }, '重试缺失头像')),
-    h('p', { className: 'rp-note', 'aria-live': 'polite' }, loading ? '正在读取舰娘头像，完成后即可导出。' : images.size < rows.length ? `${rows.length - images.size} 个头像暂缺，以舰名占位；可重试加载，或直接导出当前名片。` : '头像已就绪。名片按舰娘去重，达到改二即点亮；未持有与尚未改二统一灰显。'),
-    error && h('p', { role: 'alert', className: 'rp-warning' }, error),
-    h('article', { className: `rp-badge-preview ${theme}`, 'aria-label': '改二进度名片' },
-      h('p', { className: 'rp-brand' }, 'KAI NI / FLEET BADGE'), h('h2', null, title || '我的改二舰队'),
-      h('p', { className: 'rp-badge-byline' }, `${displayName} / ${date}`),
-      h('div', { className: 'rp-badge-total' }, h('strong', null, `${totals.percent}%`), h('span', null, `${totals.completed} / ${totals.total} 位舰娘已达成`)),
-      h('div', { className: 'rp-progress' }, h('div', { style: { width: `${totals.percent}%` } })),
-      ...groups.map(group => h('section', { key: group.rows[0].typeId, className: 'rp-badge-group' },
-        h('h3', null, group.name, h('span', null, `${group.rows.filter(row => row.completed).length} / ${group.rows.length}`)),
-        h('div', { className: 'rp-portrait-grid' }, ...group.rows.map(row => h('div', { key: row.familyId, className: `rp-portrait-tile ${row.completed ? 'done' : 'pending'}`, title: row.targetName, 'aria-label': `${row.name}，${row.completed ? '改二已达成' : '未达成'}` },
-          h('div', { className: 'rp-portrait' }, images.has(row.masterId) ? h('img', { className: images.get(row.masterId).naturalWidth / images.get(row.masterId).naturalHeight <= 2 ? 'rp-portrait-compact' : '', src: images.get(row.masterId).src, alt: '', draggable: false }) : row.name.slice(0, 1)),
-          h('span', { className: 'rp-portrait-name' }, row.name), h('small', null, row.completed ? '● 已改二' : '○ 未达成')))))),
-      h('p', { className: 'rp-badge-foot' }, '改造航路 / poi · 以当前持有形态判断 · 每位舰娘只统计一次')),
-    h('canvas', { ref: canvas, hidden: true, 'aria-hidden': true }));
-}
-
-function App({ ships = {}, master = {}, types = {}, basic = {}, useitems, resources, equips, upgrades, materialTable, loadAvatar = NO_AVATAR, ignoreStore = browserIgnoreStore, demo = false, onOpenLarge, onReturnToPanel, detached = false, initialTab = 'list' }) {
-  const [tab, setTab] = useState(initialTab === 'badge' ? 'badge' : 'list');
+function App({ ships = {}, master = {}, types = {}, basic = {}, serverName, useitems, resources, equips, upgrades, materialTable, loadAvatar = NO_AVATAR, loadFurniture, ignoreStore = browserIgnoreStore, demo = false, onOpenLarge, onReturnToPanel, detached = false, initialTab = 'list' }) {
+  const [tab, setTab] = useState(['progress', 'badge'].includes(initialTab) ? initialTab : 'list');
+  const [cardOpened, setCardOpened] = useState(initialTab === 'badge');
   const graph = useMemo(() => buildGraph(master), [master]);
   const analyzed = useMemo(() => analyze(ships, graph, types), [ships, graph, types]);
   const inventory = useMemo(() => buildInventory({ useitems, resources, equips, ships }), [useitems, resources, equips, ships]);
@@ -165,12 +115,15 @@ function App({ ships = {}, master = {}, types = {}, basic = {}, useitems, resour
   return h('section', { className: 'rp' }, h('style', null, styles),
     h('div', { className: 'rp-content' }, h('header', { className: 'rp-header' }, h('div', { className: 'rp-title' },
       h('div', { className: 'rp-brand' }, 'POI / FLEET REMODEL ARCHIVE'), h('h1', null, '改造航路'), h('p', { className: 'rp-muted' }, '查看改造状态，记录每一次成长。')),
-    h('div', { className: 'rp-header-actions' }, h('div', { className: 'rp-tabs', 'aria-label': '插件页面' }, ...[['list', '改造清单'], ['badge', '改二名片']].map(([id, label]) => h('button', { key: id, className: tab === id ? 'active' : '', 'aria-pressed': tab === id, onClick: () => setTab(id) }, label))),
+    h('div', { className: 'rp-header-actions' }, h('div', { className: 'rp-tabs', 'aria-label': '插件页面' }, ...[['list', '改造清单'], ['progress', '改二进度'], ['badge', '生成名片']].map(([id, label]) => h('button', { key: id, className: tab === id ? 'active' : '', 'aria-pressed': tab === id, onClick: () => { setTab(id); if (id === 'badge') setCardOpened(true); } }, label))),
       (detached ? onReturnToPanel : onOpenLarge) && h('button', { className: 'rp-window-control', onClick: () => detached ? onReturnToPanel() : onOpenLarge(tab) }, detached ? '返回侧栏' : '打开大窗'))),
     demo && h('div', { className: 'rp-note rp-warning' }, '演示数据 · 此页面不代表你的实际舰队'),
     !graph.master.size ? h('div', { className: 'rp-empty' }, '等待游戏主数据。请登录游戏；若仍无数据，请刷新游戏以接收主数据。') :
       !rows.length ? h('div', { className: 'rp-empty' }, '尚未收到持有舰娘数据，请回到母港。') :
-        tab === 'list' ? h(ShipList, { key: accountId, rows, accountId, ignoreStore }) : h(BadgeView, { rows: badges, basic, loadAvatar })));
+        h(React.Fragment, null,
+          tab === 'list' && h(ShipList, { key: accountId, rows, accountId, ignoreStore }),
+          tab === 'progress' && h(ProgressView, { rows: badges }),
+          cardOpened && h('div', { hidden: tab !== 'badge' }, h(BadgeView, { rows: badges, basic, serverName, loadAvatar, loadFurniture,ownedShips:analyzed,active: tab === 'badge' })))));
 }
 
-module.exports = { App, ShipList, BadgeView, MaterialRequirements };
+module.exports = { App, ShipList, ProgressView, BadgeView, MaterialRequirements };

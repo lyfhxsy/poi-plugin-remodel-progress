@@ -5,6 +5,7 @@ const path = require('path');
 const esbuild = require('esbuild');
 const fallback = require('../tests/fixtures');
 const { buildGraph, buildBadgeRows } = require('../src/core');
+const { ALLOWED_FILES } = require('../src/furniture');
 
 async function startPreview(port = 4178) {
   let master = fallback.master, types = fallback.types;
@@ -24,6 +25,11 @@ async function startPreview(port = 4178) {
     const url = new URL(request.url, 'http://127.0.0.1');
     if (request.url === '/bundle.js') { response.setHeader('Content-Type', 'text/javascript; charset=utf-8'); response.end(build.outputFiles[0].contents); }
     else if (request.url === '/data.json') { response.setHeader('Content-Type', 'application/json; charset=utf-8'); response.end(JSON.stringify(data)); }
+    else if(url.pathname.startsWith('/furniture/')){
+      const file=url.pathname.slice('/furniture/'.length),asset=path.resolve(__dirname,'../src/assets/classic',file);
+      if(ALLOWED_FILES.has(file)&&fs.existsSync(asset)){response.setHeader('Content-Type','image/webp');response.end(fs.readFileSync(asset));}
+      else{response.statusCode=404;response.end();}
+    }
     else if (url.pathname === '/') {
       const panel = Math.max(320, Math.min(800, Number(url.searchParams.get('panel')) || 560));
       const embedded = url.searchParams.has('embedded');

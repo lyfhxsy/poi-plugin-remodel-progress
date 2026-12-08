@@ -57,7 +57,7 @@ const { startPreview } = require('./preview');
     await closed;
     await page.getByRole('combobox', { name: '改造状态' }).selectOption('ignored');
     await page.getByText('没有符合条件的舰娘。试试更换筛选条件。').waitFor();
-    await page.getByRole('button', { name: '改二名片', exact: true }).click();
+    await page.getByRole('button', { name: '生成名片', exact: true }).click();
     await expect(page.getByRole('button', { name: '导出高清 PNG', exact: true })).toBeEnabled();
     assert.equal(await page.locator('#root').evaluate(root => root.scrollWidth > root.clientWidth + 1), false);
     await page.locator('#root').screenshot({ path: path.join(output, 'layout-badge-panel.png') });

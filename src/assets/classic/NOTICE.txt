@@ -1,0 +1,13 @@
+Classic furniture card layout reference:
+https://www.sanya.moe/kcbadge/index.php
+https://github.com/Nya-chan/k2badge
+
+Furniture names and image paths follow the source site's furniture catalog.
+All 313 room images used by the furniture catalog are bundled locally.
+Original PNGs were retrieved from the furniture directory of:
+https://github.com/Nya-chan/k2badge
+They were converted to lossless WebP with transparency preserved.
+Furniture rendering does not request remote images.
+
+KanColle game artwork and furniture images belong to their respective rights holders.
+The plugin's MIT license applies to plugin code and does not relicense game artwork.
