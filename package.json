@@ -1,6 +1,6 @@
 {
   "name": "poi-plugin-remodel-progress",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "舰娘改造状态筛选与舰队进度名片",
   "main": "index.js",
   "license": "MIT",
