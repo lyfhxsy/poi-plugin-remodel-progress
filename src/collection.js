@@ -1,8 +1,9 @@
 'use strict';
 const React = require('react');
 const { summarizeBadge } = require('./core');
-const { collectionGroups, loadBadgeImages, loadImage, drawBadge, downloadBadge } = require('./badge');
+const { collectionGroups, loadBadgeImagesWithRetry, loadImage, drawBadge, downloadBadge } = require('./badge');
 const { FURNITURE, DEFAULT_FURNITURE, FURNITURE_PRESETS, furnitureFiles,mergeRoomLayers } = require('./furniture');
+const { normalizeShipSearch } = require('./ship-search');
 const h = React.createElement;
 const { useState, useMemo, useEffect, useRef } = React;
 
@@ -31,31 +32,46 @@ function ProgressView({ rows }) {
 
 function BadgeView({ rows, basic, serverName: hostServerName, loadAvatar, loadFurniture, ownedShips = [], active = true }) {
   const [name, setName] = useState('');
-  const [images, setImages] = useState(new Map()), [progress, setProgress] = useState(0), [loading, setLoading] = useState(true);
+  const [namePosition, setNamePosition] = useState('above');
+  const [images, setImages] = useState(new Map()), [attempt, setAttempt] = useState(1), [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0), [error, setError] = useState(''), [background, setBackground] = useState(null);
   const [furniture,setFurniture]=useState(DEFAULT_FURNITURE),[room,setRoom]=useState({images:{},furniture:DEFAULT_FURNITURE});
   const [brightness,setBrightness]=useState(65),[hexOpacity,setHexOpacity]=useState(33),[serverOverride,setServerName]=useState('');
   const [roomLoading,setRoomLoading]=useState(false),[roomError,setRoomError]=useState(false),[roomRetry,setRoomRetry]=useState(0);
-  const [avatarChoice,setAvatarChoice]=useState('auto'),[uploadedAvatar,setUploadedAvatar]=useState(null),[profileImage,setProfileImage]=useState(null),[profileLoading,setProfileLoading]=useState(false);
+  const [avatarChoice,setAvatarChoice]=useState('auto'),[uploadedAvatar,setUploadedAvatar]=useState(null);
+  const [avatarQuery, setAvatarQuery] = useState('');
   const roomCache=useRef(new Map());
-  const highestShip=ownedShips.reduce((best,ship)=>!best||ship.level>best.level||(ship.level===best.level&&ship.instanceId<best.instanceId)?ship:best,null);
+  const sortedShips = useMemo(() => [...ownedShips].sort((left, right) => right.level-left.level || left.instanceId-right.instanceId), [ownedShips]);
+  const highestShip=sortedShips[0];
   const selectedShip=avatarChoice==='auto'?highestShip:ownedShips.find(ship=>`ship-${ship.instanceId}`===avatarChoice);
+  const query = normalizeShipSearch(avatarQuery.trim());
+  const matchingShips = sortedShips.filter(ship => !query || normalizeShipSearch(`${ship.name} ${ship.reading || ''} ${ship.instanceId}`).includes(query));
+  const avatarOptions = sortedShips.filter(ship => matchingShips.includes(ship) || avatarChoice===`ship-${ship.instanceId}`);
+  const portraitRows = [...new Map([
+    ...rows.filter(row => row.completed),
+    ...(selectedShip ? [selectedShip] : []),
+  ].map(row => [row.masterId, row])).values()];
+  const profileImage = avatarChoice==='upload' ? uploadedAvatar : selectedShip ? images.get(selectedShip.masterId) : null;
+  const missingPortraits = portraitRows.filter(row => !images.has(row.masterId));
   const serverName=serverOverride||hostServerName||'';
   const preset=FURNITURE_PRESETS.find(item=>FURNITURE.every(group=>item.selection[group.key]===furniture[group.key]));
   const canvas = useRef(null), previousAttempt = useRef(null);
   const date = useMemo(() => new Date().toLocaleDateString('zh-CN'), []);
-  const portraitKey = rows.map(row => `${row.masterId}:${row.familyId}`).join(',');
+  const portraitKey = portraitRows.map(row => row.masterId).join(',');
   const displayName = name || basic.api_nickname || '我的镇守府';
   useEffect(() => {
     if (!active || (previousAttempt.current?.key === `${portraitKey}:${retry}` && previousAttempt.current.loader === loadAvatar)) return;
     let stopped = false;
-    setLoading(true);
-    loadBadgeImages(rows, loadAvatar, canvas.current.ownerDocument.defaultView, (done, total, partial) => {
-      if (!stopped) { setProgress(done); setImages(partial); }
+    setLoading(true); setAttempt(1);
+    loadBadgeImagesWithRetry(portraitRows, loadAvatar, canvas.current.ownerDocument.defaultView, (partial, currentAttempt) => {
+      if (!stopped) {
+        setAttempt(currentAttempt);
+        setImages(previous => new Map([...previous, ...partial]));
+      }
     }, () => stopped).then(result => {
       if (!stopped) {
         previousAttempt.current = { key: `${portraitKey}:${retry}`, loader: loadAvatar };
-        setImages(result); setProgress(rows.length); setLoading(false);
+        setImages(result); setLoading(false);
       }
     }).catch(reason => { if (!stopped) { setError(reason.message); setLoading(false); } });
     return () => { stopped = true; };
@@ -85,21 +101,11 @@ function BadgeView({ rows, basic, serverName: hostServerName, loadAvatar, loadFu
     });
     return()=>{stopped=true;};
   },[active,furniture,loadFurniture,roomRetry]);
-  useEffect(()=>{
-    if(!active)return;
-    if(avatarChoice==='none'||avatarChoice==='upload'){setProfileImage(avatarChoice==='upload'?uploadedAvatar:null);setProfileLoading(false);return;}
-    if(!selectedShip){setProfileImage(null);setProfileLoading(false);return;}
-    let stopped=false;setProfileLoading(true);
-    loadBadgeImages([selectedShip],loadAvatar,canvas.current.ownerDocument.defaultView).then(result=>{
-      if(!stopped){const image=result.get(selectedShip.masterId);setProfileImage(image||null);setProfileLoading(false);if(!image)setError('头像加载失败');}
-    });
-    return()=>{stopped=true;};
-  },[active,avatarChoice,uploadedAvatar,selectedShip?.masterId,selectedShip?.familyId,loadAvatar]);
   useEffect(() => {
     if (!active) return;
-    try { drawBadge(canvas.current, rows, { name: displayName, date, level: basic.api_level, background, furniture:room.furniture,roomImages:room.images,brightness,hexOpacity,serverName,profileImage,profileIsShip:avatarChoice!=='upload' }, images); }
+    try { drawBadge(canvas.current, rows, { name: displayName, namePosition, date, level: basic.api_level, background, furniture:room.furniture,roomImages:room.images,brightness,hexOpacity,serverName,profileImage,profileIsShip:avatarChoice!=='upload' }, images); }
     catch (reason) { setError(reason.message); }
-  }, [rows, images, displayName, date, basic.api_level, background, active, room,brightness,hexOpacity,serverName,profileImage,avatarChoice]);
+  }, [rows, images, displayName, namePosition, date, basic.api_level, background, active, room,brightness,hexOpacity,serverName,profileImage,avatarChoice]);
   const chooseLocalImage = async(event,avatar=false) => {
     const file = event.target.files[0]; event.target.value = '';
     if (!file) return;
@@ -115,15 +121,20 @@ function BadgeView({ rows, basic, serverName: hostServerName, loadAvatar, loadFu
   };
   return h('div', { className: 'rp-card-builder rp-card-classic' },
     h('div', { className: 'rp-badge-controls' },
-      h('label', null, '署名', h('input', { type: 'text', maxLength: 32, placeholder: basic.api_nickname || '我的镇守府', value: name, onChange: event => setName(event.target.value) }))),
+      h('label', null, '署名', h('input', { type: 'text', maxLength: 32, placeholder: basic.api_nickname || '我的镇守府', value: name, onChange: event => setName(event.target.value) })),
+      h('label', null, '署名位置', h('select', {'aria-label':'署名位置',value:namePosition,onChange:event=>setNamePosition(event.target.value)},
+        h('option',{value:'above'},'头像上方'),h('option',{value:'below'},'头像下方')))),
     h('div', { className: 'rp-toolbar' },
-      h('button', { className: 'rp-primary', disabled: loading || roomLoading || profileLoading || !rows.length, onClick: async () => {
+      h('button', { className: 'rp-primary', disabled: loading || roomLoading || !rows.length, onClick: async () => {
         try { await downloadBadge(canvas.current); setError(''); } catch (reason) { setError(reason.message); }
       } }, '导出高清 PNG'),
       h('label', { className: 'rp-upload' }, '背景图片', h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', 'aria-label': '背景图片', onChange: event=>chooseLocalImage(event) })),
       background && h('button', { onClick: () => setBackground(null) }, '移除背景'),
-      loading && h('span', { className: 'rp-muted', role: 'status' }, `头像 ${progress}/${rows.length}`),
-      !loading && images.size < rows.length && h('button', { onClick: () => setRetry(value => value + 1) }, `重试头像 (${rows.length - images.size})`)),
+      loading && h('span', { className: 'rp-muted', role: 'status' }, `${attempt > 1 ? `正在重试头像（第 ${attempt}/3 次）` : '头像加载中'} · ${portraitRows.length-missingPortraits.length}/${portraitRows.length}`)),
+    !loading && missingPortraits.length > 0 && h('div', { className: 'rp-portrait-error', role: 'alert' },
+      h('strong', null, `${missingPortraits.length} 张头像加载失败`),
+      h('div', null, missingPortraits.map(row => row.targetName || row.name).join('、')),
+      h('button', { onClick: () => setRetry(value => value + 1) }, '重试头像')),
     error && h('p', { role: 'alert', className: 'rp-warning' }, error),
     h('canvas', { ref: canvas, className: 'rp-card-canvas', role: 'img', 'aria-label': '改二进度名片' }),
     h('div',{className:'rp-classic-options'},
@@ -138,9 +149,12 @@ function BadgeView({ rows, basic, serverName: hostServerName, loadAvatar, loadFu
         h('label',null,'背景显色',h('input',{type:'range',min:20,max:100,value:brightness,'aria-label':'背景显色',onChange:event=>setBrightness(Number(event.target.value))})),
         h('label',null,'格子透明度',h('input',{type:'range',min:0,max:100,value:hexOpacity,'aria-label':'格子透明度',onChange:event=>setHexOpacity(Number(event.target.value))})),
         h('label',null,'服务器',h('input',{type:'text',maxLength:28,value:serverOverride,placeholder:hostServerName||'Unknown Server',onChange:event=>setServerName(event.target.value)})),
-        h('label',null,'头像舰娘',h('select',{'aria-label':'头像舰娘',value:avatarChoice,onChange:event=>setAvatarChoice(event.target.value)},
+        h('label',null,'头像舰娘',
+          h('input',{type:'text','aria-label':'搜索头像舰娘',placeholder:'搜索舰名',value:avatarQuery,onChange:event=>setAvatarQuery(event.target.value)}),
+          h('select',{'aria-label':'头像舰娘',value:avatarChoice,onChange:event=>setAvatarChoice(event.target.value)},
           h('option',{value:'auto'},'最高等级舰娘'),h('option',{value:'none'},'不显示'),uploadedAvatar&&h('option',{value:'upload'},'上传的头像'),
-          ...ownedShips.map(ship=>h('option',{key:ship.instanceId,value:`ship-${ship.instanceId}`},`${ship.name} · Lv.${ship.level}`))))),
+          query&&!matchingShips.length&&h('option',{value:'no-results',disabled:true},'没有匹配的舰娘'),
+          ...avatarOptions.map(ship=>h('option',{key:ship.instanceId,value:`ship-${ship.instanceId}`},`${ship.name} · Lv.${ship.level}`))))),
       h('div',{className:'rp-toolbar'},h('label',{className:'rp-upload'},'上传头像',h('input',{type:'file',accept:'image/png,image/jpeg,image/webp','aria-label':'上传头像',onChange:event=>chooseLocalImage(event,true)})),
         roomLoading&&h('span',{className:'rp-muted',role:'status'},'家具加载中'),roomError&&h('button',{onClick:()=>setRoomRetry(value=>value+1)},'重试家具'))));
 }

@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { loadBadgeImages, collectionGroups } = require('../src/badge');
+const { loadBadgeImages, loadBadgeImagesWithRetry, collectionGroups } = require('../src/badge');
 function imageView() {
   let decoded = 0;
   class Image {
@@ -38,6 +38,52 @@ test('名片合并同类舰种并保留全部舰娘，输出为横向高清画�
   assert.equal(groups.reduce((n, g) => n + g.rows.length, 0), rows.length);
   const layout = require('../src/classic-badge').classicLayout(groups);
   assert.ok(layout.width > layout.height);
+});
+
+test('头像自动尝试三次，只重试缺失项，成功图片在重试期间保留', async () => {
+  const { view } = imageView();
+  const delays = [];
+  view.setTimeout = (callback, delay) => {
+    if (delay < 8000) { delays.push(delay); queueMicrotask(callback); return null; }
+    return setTimeout(callback, delay);
+  };
+  const calls = new Map();
+  const loader = async id => {
+    const count = (calls.get(id) || 0) + 1; calls.set(id, count);
+    if (id === 2 && count < 3 || id === 3) throw new Error('offline');
+    return 'data:image/png;base64,test';
+  };
+  const seen = [];
+  const result = await loadBadgeImagesWithRetry([1, 2, 3, 1].map(masterId => ({masterId})), loader, view,
+    (images, attempt) => seen.push({ids:[...images.keys()], attempt}));
+  assert.deepEqual([...calls], [[1, 1], [2, 3], [3, 3]]);
+  assert.deepEqual([...result.keys()], [1, 2]);
+  assert.deepEqual(delays, [1000, 2000]);
+  assert.ok(seen.filter(update => update.attempt > 1).every(update => update.ids.includes(1)));
+  const retry = await loadBadgeImagesWithRetry([1, 2, 3].map(masterId => ({masterId})), async id => 'data:image/png;base64,test', view);
+  assert.equal(retry.size, 3);
+});
+
+test('图片解码失败会清除下载缓存，重试获取新图片', async () => {
+  const { view } = imageView();
+  class Image {
+    set src(source) { queueMicrotask(()=>source.endsWith('broken')?this.onerror?.():this.onload?.()); }
+  }
+  view.Image = Image;
+  view.setTimeout = (callback, delay) => delay<8000 ? (queueMicrotask(callback), null) : setTimeout(callback, delay);
+  let source = 'data:image/png;base64,broken', invalidations = 0, calls = 0;
+  const loader = async () => { calls++; return source; };
+  loader.invalidate = async id => { assert.equal(id, 144); invalidations++; source='data:image/png;base64,valid'; };
+  const result = await loadBadgeImagesWithRetry([{masterId:144}],loader,view);
+  assert.equal(result.size,1); assert.equal(calls,2); assert.equal(invalidations,1);
+});
+
+test('离开页面后停止后续自动重试', async () => {
+  const { view } = imageView();
+  let stopped = false, calls = 0;
+  view.setTimeout = callback => { stopped=true; queueMicrotask(callback); return null; };
+  const result = await loadBadgeImagesWithRetry([{masterId:1}],async()=>{calls++;throw new Error('offline');},view,()=>{},()=>stopped);
+  assert.equal(calls,1); assert.equal(result.size,0);
 });
 
 test('游戏长条头像裁到左侧脸部，普通缩略图和上传图片保持居中裁切',()=>{

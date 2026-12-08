@@ -173,8 +173,29 @@ function buildBadgeRows(ships, graph, types = {}) {
     }
     const owned = ownedByFamily.get(family.id) || [];
     const completedShips = owned.filter(ship => accepted.has(Number(ship.api_ship_id)));
-    result.push({ familyId: family.id, masterId: Number(target.api_id),
-      name: family.name, targetName: target.api_name,
+    const reaches = (from, to) => {
+      const seen = new Set();
+      let current = from;
+      while (graph.master.has(current) && !seen.has(current)) {
+        if (current === to) return true;
+        seen.add(current);
+        current = positive(graph.master.get(current).api_aftershipid);
+      }
+      return false;
+    };
+    completedShips.sort((left, right) => {
+      const leftId = Number(left.api_ship_id), rightId = Number(right.api_ship_id);
+      const stages = { 二: 2, 三: 3, 四: 4 };
+      const leftStage = stages[/改([二三四])/u.exec(graph.master.get(leftId).api_name)?.[1]] || 2;
+      const rightStage = stages[/改([二三四])/u.exec(graph.master.get(rightId).api_name)?.[1]] || 2;
+      if (leftStage !== rightStage) return rightStage - leftStage;
+      const forward = reaches(leftId, rightId), backward = reaches(rightId, leftId);
+      if (forward !== backward) return forward ? 1 : -1;
+      return positive(right.api_lv) - positive(left.api_lv) || positive(left.api_id) - positive(right.api_id);
+    });
+    const portrait = completedShips.length ? graph.master.get(Number(completedShips[0].api_ship_id)) : target;
+    result.push({ familyId: family.id, masterId: Number(portrait.api_id),
+      name: family.name, targetName: portrait.api_name,
       typeId: Number(target.api_stype), type: types[target.api_stype]?.api_name || '其他舰种',
       sortId: Number(target.api_sort_id || target.api_id),
       completed: completedShips.length > 0,

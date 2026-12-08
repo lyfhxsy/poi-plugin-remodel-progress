@@ -61,11 +61,13 @@ function drawClassicBadge(canvas,rows,options,images,groups) {
     ctx.lineJoin='round';ctx.strokeStyle='#111';ctx.lineWidth=size>=18?3:2;ctx.fillStyle='#fff';
     ctx.strokeText(String(value),x,y,maxWidth);ctx.fillText(String(value),x,y,maxWidth);ctx.restore();
   };
-  text(options.name||'Nameless Admiral',20,24,20,'left',176);
+  const nameBelow = options.namePosition === 'below';
+  if(nameBelow) text(options.name||'Nameless Admiral',85,184,16,'center',164);
+  else text(options.name||'Nameless Admiral',20,24,20,'left',176);
   if(options.profileImage)(options.profileIsShip===false?cover:portrait)(ctx,options.profileImage,35,60,100,100);
   ctx.strokeStyle='#292929';ctx.lineWidth=2;ctx.strokeRect(35,60,100,100);
-  text(`Lv. ${options.level||'?'}`,85,173,12,'center');
-  text(options.serverName||'Unknown Server',85,189,12,'center',164);
+  text(`Lv. ${options.level||'?'}`,85,nameBelow?205:173,12,'center');
+  text(options.serverName||'Unknown Server',85,nameBelow?221:189,12,'center',164);
   const hex=(x,y)=>{
     const half=8,r=16*Math.sqrt(3)/2;
     ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+r*2,y+half);ctx.lineTo(x+r*2,y+24);

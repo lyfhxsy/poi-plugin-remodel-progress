@@ -24,7 +24,7 @@ try {
   requestImage = url => new Promise((resolve, reject) => {
     const request = net.request(url), chunks = [];
     let size = 0;
-    const timer = setTimeout(() => { request.abort(); reject(new Error('头像加载超时')); }, 3000);
+    const timer = setTimeout(() => { request.abort(); reject(new Error('头像加载超时')); }, 8000);
     const fail = error => { clearTimeout(timer); reject(error); };
     request.on('response', response => {
       if (response.statusCode !== 200) { request.abort(); fail(new Error(`图片响应 ${response.statusCode}`)); return; }

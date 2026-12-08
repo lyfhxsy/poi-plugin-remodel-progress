@@ -31,46 +31,41 @@ const SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const validPng = bytes => bytes.length <= LIMIT && bytes.subarray(0, 8).equals(SIGNATURE);
 function createAvatarLoader(getShipImgPath, ip, graphs = {}, request = requestPng, thumbnailRequest = request, { cacheDir } = {}) {
   const cache = cacheDir ? persistentRequests : new Map();
-  return async (id, fallbackId) => {
+  const fileKeyFor = id => `${id}-v${encodeURIComponent(String(graphs[id]?.api_version?.[0] || '0')).slice(0, 100)}`;
+  const loader = async id => {
     if (!Number.isInteger(id) || id < 1 || id >= 1500) throw new Error('舰娘形态ID无效');
     if (!getShipImgPath) throw new Error('当前 poi 不提供舰娘图片接口');
     const version = graphs[id]?.api_version?.[0] || '0';
-    const fileKey = `${id}-v${encodeURIComponent(String(version)).slice(0, 100)}`;
+    const fileKey = fileKeyFor(id);
     const key = cacheDir ? path.join(cacheDir, fileKey) : fileKey;
     if (cache.has(key)) return cache.get(key);
     const promise = (async () => {
       if (cacheDir) {
-        for (const suffix of ['.png', '.fallback.png']) {
-          try {
-            const file = path.join(cacheDir, fileKey + suffix), stat = await fs.promises.stat(file);
-            if (stat.size > LIMIT || (suffix === '.fallback.png' && Date.now() - stat.mtimeMs > 86400000)) continue;
+        try {
+          const file = path.join(cacheDir, fileKey + '.png'), stat = await fs.promises.stat(file);
+          if (stat.size <= LIMIT) {
             const bytes = await fs.promises.readFile(file);
             if (validPng(bytes)) return `data:image/png;base64,${bytes.toString('base64')}`;
             await fs.promises.rm(file, { force: true });
-          } catch (_) { /* Cache misses do not prevent loading an image. */ }
-        }
+          }
+        } catch (_) { /* Cache misses do not prevent loading an image. */ }
       }
       const source = getShipImgPath(id, 'remodel', false, ip, version);
-      let bytes, fallback = false;
+      let bytes;
       if (source.startsWith('file:')) {
         const file = fileURLToPath(source);
         const stat = await fs.promises.stat(file);
         if (stat.size > LIMIT) throw new Error('头像超过大小限制');
         bytes = await fs.promises.readFile(file);
       } else if (source.startsWith('https:') || source.startsWith('http:')) {
-        // Public character thumbnails keep the badge usable when the game
-        // server is unavailable. Only public master IDs appear in these URLs.
-        try { bytes = await thumbnailRequest(`https://raw.githubusercontent.com/KC3Kai/KC3Kai/master/src/assets/img/ships/${id}.png`); }
-        catch (_) {
-          if (Number.isInteger(fallbackId) && fallbackId !== id && fallbackId > 0 && fallbackId < 1500) {
-            try { bytes = await thumbnailRequest(`https://raw.githubusercontent.com/KC3Kai/KC3Kai/master/src/assets/img/ships/${fallbackId}.png`); fallback = true; } catch (_) { /* Try the game server below. */ }
-          }
-          if (!bytes) bytes = await request(source);
-        }
+        try {
+          bytes = await thumbnailRequest(`https://raw.githubusercontent.com/KC3Kai/KC3Kai/master/src/assets/img/ships/${id}.png`);
+          if (!validPng(bytes)) throw new Error('头像不是有效PNG');
+        } catch (_) { bytes = await request(source); }
       } else throw new Error('未找到可用的头像资源');
       if (!validPng(bytes)) throw new Error('头像不是有效PNG');
       if (cacheDir) {
-        const destination = path.join(cacheDir, fileKey + (fallback ? '.fallback.png' : '.png'));
+        const destination = path.join(cacheDir, fileKey + '.png');
         const temporary = `${destination}.${randomUUID()}.tmp`;
         try {
           await fs.promises.mkdir(cacheDir, { recursive: true });
@@ -84,6 +79,12 @@ function createAvatarLoader(getShipImgPath, ip, graphs = {}, request = requestPn
     cache.set(key, promise);
     try { return await promise; } catch (error) { cache.delete(key); throw error; }
   };
+  loader.invalidate = async id => {
+    const fileKey = fileKeyFor(id);
+    cache.delete(cacheDir ? path.join(cacheDir, fileKey) : fileKey);
+    if (cacheDir) await fs.promises.rm(path.join(cacheDir, fileKey + '.png'), {force:true}).catch(() => {});
+  };
+  return loader;
 }
 
 module.exports = { createAvatarLoader };

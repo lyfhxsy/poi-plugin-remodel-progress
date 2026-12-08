@@ -27,16 +27,17 @@ test('不使用非预期的图片协议', async () => {
   const loader = createAvatarLoader(() => 'javascript:unexpected', 'game.example', {}, () => assert.fail('不应发起请求'));
   await assert.rejects(loader(144), /可用的头像资源/);
 });
-test('缓存未命中时可用公开头像；新改二头像缺失时回退同舰娘初始头像', async () => {
+test('公开头像缺失时只请求同一形态的游戏图片，不替换为初始或一改', async () => {
   const requested = [];
-  const loader = createAvatarLoader(() => 'https://game.example/image.png', 'game.example', {}, () => assert.fail('无需访问游戏服务器'), async url => {
+  const loader = createAvatarLoader(() => 'https://game.example/144.png', 'game.example', {}, async url => {
+    requested.push(url); return png;
+  }, async url => {
     requested.push(url);
-    if (url.endsWith('/144.png')) throw new Error('not available');
-    return png;
+    throw new Error('not available');
   });
   assert.ok((await loader(144, 1)).startsWith('data:image/png;base64,'));
   assert.equal(requested.length, 2);
-  assert.ok(requested[1].endsWith('/1.png'));
+  assert.equal(requested[1], 'https://game.example/144.png');
   await assert.rejects(loader(1501), /ID无效/);
 });
 test('公开头像默认也使用宿主网络接口', async () => {
@@ -45,6 +46,19 @@ test('公开头像默认也使用宿主网络接口', async () => {
   await loader(144);
   assert.equal(urls.length, 1);
   assert.match(urls[0], /raw\.githubusercontent\.com/);
+});
+
+test('解码失败后可清除内存和磁盘缓存，下一次获取会重新请求', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'poi-portraits-'));
+  let calls = 0;
+  const request = async () => { calls++; return png; };
+  const loader = createAvatarLoader(() => 'https://game.example/a.png', 'game.example', {}, request, request, {cacheDir:directory});
+  try {
+    await loader(144); assert.equal(calls, 1);
+    await loader.invalidate(144);
+    await assert.rejects(fs.stat(path.join(directory,'144-v0.png')), {code:'ENOENT'});
+    await loader(144); assert.equal(calls, 2);
+  } finally { await fs.rm(directory, {recursive:true,force:true}); }
 });
 test('磁盘缓存跨加载器恢复，图片版本变化更新，损坏的缓存重新获取', async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'poi-portraits-'));
@@ -64,21 +78,20 @@ test('磁盘缓存跨加载器恢复，图片版本变化更新，损坏的缓�
     await freshLoader('2')(144); assert.equal(calls, 3);
   } finally { await fs.rm(directory, { recursive: true, force: true }); }
 });
-test('替代头像落盘且一天后重试正式头像；图片缓存不可写也能显示', async () => {
+test('忽略旧版跨形态替代缓存，正确形态无法获取时明确失败，缓存不可写仍可显示', async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'poi-portraits-'));
   let calls = 0;
-  const thumbnail = async url => { calls++; if (url.endsWith('/144.png')) throw new Error('404'); return png; };
+  const thumbnail = async () => { calls++; throw new Error('offline'); };
   const freshLoader = cacheDir => {
     delete require.cache[require.resolve('../src/host-images')];
     return require('../src/host-images').createAvatarLoader(() => 'https://game.example/a.png', 'game.example', {}, thumbnail, thumbnail, { cacheDir });
   };
   try {
-    await freshLoader(directory)(144, 1); assert.equal(calls, 2);
-    await freshLoader(directory)(144, 1); assert.equal(calls, 2);
-    const file = path.join(directory, '144-v0.fallback.png'), yesterday = new Date(Date.now() - 2 * 86400000);
-    await fs.utimes(file, yesterday, yesterday);
-    await freshLoader(directory)(144, 1); assert.equal(calls, 4);
+    await fs.writeFile(path.join(directory, '144-v0.fallback.png'), png);
+    await assert.rejects(freshLoader(directory)(144, 1), /offline/);
+    assert.equal(calls, 2);
     const blocked = path.join(directory, 'not-a-directory'); await fs.writeFile(blocked, 'x');
-    assert.match(await freshLoader(blocked)(144, 1), /^data:image\/png/);
+    const loader = createAvatarLoader(() => 'https://game.example/a.png', 'game.example', {}, async () => png, async () => png, { cacheDir: blocked });
+    assert.match(await loader(144, 1), /^data:image\/png/);
   } finally { await fs.rm(directory, { recursive: true, force: true }); }
 });

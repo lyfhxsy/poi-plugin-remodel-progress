@@ -50,6 +50,31 @@ test('外舰同等改造与普通特殊终点分开识别', () => {
   assert.equal(badges.find(row => row.masterId === 147).completed, true);
   assert.equal(badges.some(row => [436, 581].includes(row.masterId)), false);
 });
+
+test('名片使用实际持有的最高改造阶段，低等级改三优先于高等级改二', () => {
+  const g = buildGraph([
+    form(101, '测试', 102, 20, 1), form(102, '测试改', 103, 70, 2),
+    form(103, '测试改二', 104, 90, 3), form(104, '测试改三', 105, 99, 4),
+    form(105, '测试改四', 0, 0, 5),
+  ]);
+  const badge = owned => buildBadgeRows(owned, g, types)[0];
+  assert.equal(badge([ship(1, 102, 175)]).completed, false);
+  assert.equal(badge([ship(1, 103, 175)]).masterId, 103);
+  assert.equal(badge([ship(1, 103, 175), ship(2, 104, 90)]).masterId, 104);
+  assert.equal(badge([ship(1, 104, 175), ship(2, 105, 100)]).masterId, 105);
+  assert.equal(badge([ship(1, 104, 100)]).targetName, '测试改三');
+});
+
+test('循环形态只选实际持有的形态，同阶段按等级和持有编号稳定选择', () => {
+  const g = buildGraph([
+    form(101, '测试', 102, 70, 1), form(102, '测试改二', 103, 80, 2),
+    form(103, '测试改二甲', 102, 80, 3),
+  ]);
+  const badge = owned => buildBadgeRows(owned, g, types)[0];
+  assert.equal(badge([ship(1, 103, 99)]).masterId, 103);
+  assert.equal(badge([ship(1, 102, 90), ship(2, 103, 99)]).masterId, 103);
+  assert.equal(badge([ship(2, 102, 99), ship(1, 103, 99)]).masterId, 103);
+});
 test('缺失目标、等级和空主数据安全显示待确认，不误报最终改造', () => {
   assert.equal(inspectShip(ship(1, 40, 99), graph).status, 'unknown');
   assert.equal(inspectShip(ship(1, 999, 99), graph).status, 'unknown');

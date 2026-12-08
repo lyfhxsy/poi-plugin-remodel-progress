@@ -27,6 +27,7 @@ async function loadBadgeImages(rows, loadAvatar, view, onProgress = () => {}, sh
           const source = await loadAvatar(row.masterId, row.familyId);
           image = source?.startsWith('data:image/') ? await loadImage(view, source) : null;
           if (image) decoded.set(row.masterId, image);
+          else await loadAvatar.invalidate?.(row.masterId);
         }
         if (image) images.set(row.masterId, image);
       } catch (_) { /* Missing portraits stay readable and can be retried. */ }
@@ -37,6 +38,22 @@ async function loadBadgeImages(rows, loadAvatar, view, onProgress = () => {}, sh
     }
   };
   await Promise.all(Array.from({ length: Math.min(8, rows.length) }, worker));
+  return images;
+}
+
+async function loadBadgeImagesWithRetry(rows, loadAvatar, view, onProgress = () => {}, shouldStop = () => false) {
+  const images = new Map();
+  let pending = [...new Map(rows.map(row => [row.masterId, row])).values()];
+  for (let attempt = 1; attempt <= 3 && pending.length && !shouldStop(); attempt++) {
+    await loadBadgeImages(pending, loadAvatar, view, (done, total, partial) => {
+      for (const [id, image] of partial) images.set(id, image);
+      onProgress(new Map(images), attempt);
+    }, shouldStop);
+    pending = pending.filter(row => !images.has(row.masterId));
+    if (pending.length && attempt < 3 && !shouldStop()) {
+      await new Promise(resolve => view.setTimeout(resolve, attempt * 1000));
+    }
+  }
   return images;
 }
 
@@ -66,4 +83,4 @@ async function downloadBadge(canvas, name = '舰队改二名片.png') {
   view.setTimeout(() => view.URL.revokeObjectURL(url), 10000);
 }
 
-module.exports = { drawBadge, downloadBadge, loadBadgeImages, loadImage, collectionGroups };
+module.exports = { drawBadge, downloadBadge, loadBadgeImages, loadBadgeImagesWithRetry, loadImage, collectionGroups };
