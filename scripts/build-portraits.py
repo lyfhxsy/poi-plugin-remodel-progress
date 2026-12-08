@@ -25,9 +25,15 @@ for(const form of graph.master.values()){
     ids.add(id);id=Number(graph.master.get(id).api_aftershipid);
   }
 }
-console.log(JSON.stringify([...ids].sort((left,right)=>left-right)));
+const families=[...graph.families.values()].filter(family=>family.members.some(id=>ids.has(id))).map(family=>({
+  rootId:family.id,aliases:family.members.map(id=>graph.master.get(id).api_name),
+  portraitIds:family.members.filter(id=>ids.has(id)).sort((left,right)=>Number(graph.master.get(left).api_sort_id)-Number(graph.master.get(right).api_sort_id))
+}));
+console.log(JSON.stringify({ids:[...ids].sort((left,right)=>left-right),families}));
 """
-    ids=json.loads(subprocess.check_output(['node','-e',script,str(master)],cwd=root,text=True,encoding='utf-8'))
+    catalog=json.loads(subprocess.check_output(['node','-e',script,str(master)],cwd=root,text=True,encoding='utf-8'))
+    ids=catalog['ids']
+    (root/'src/data/portrait-families.json').write_text(json.dumps(catalog['families'],ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     destination=root/'src/assets/portraits'
     destination.mkdir(parents=True,exist_ok=True)
     original_bytes=webp_bytes=0

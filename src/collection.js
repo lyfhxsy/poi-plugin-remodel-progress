@@ -34,6 +34,7 @@ function BadgeView({ rows, basic, serverName: hostServerName, loadAvatar, loadFu
   const [name, setName] = useState('');
   const [namePosition, setNamePosition] = useState('above');
   const [images, setImages] = useState(new Map()), [attempt, setAttempt] = useState(1), [loading, setLoading] = useState(true);
+  const [fallbacks,setFallbacks]=useState(new Map());
   const [retry, setRetry] = useState(0), [error, setError] = useState(''), [background, setBackground] = useState(null);
   const [furniture,setFurniture]=useState(DEFAULT_FURNITURE),[room,setRoom]=useState({images:{},furniture:DEFAULT_FURNITURE});
   const [brightness,setBrightness]=useState(65),[hexOpacity,setHexOpacity]=useState(33),[serverOverride,setServerName]=useState('');
@@ -52,7 +53,8 @@ function BadgeView({ rows, basic, serverName: hostServerName, loadAvatar, loadFu
     ...(selectedShip ? [selectedShip] : []),
   ].map(row => [row.masterId, row])).values()];
   const profileImage = avatarChoice==='upload' ? uploadedAvatar : selectedShip ? images.get(selectedShip.masterId) : null;
-  const missingPortraits = portraitRows.filter(row => !images.has(row.masterId));
+  const missingPortraits = portraitRows.filter(row => !images.has(row.masterId)||fallbacks.has(row.masterId));
+  const emptyPortraits = portraitRows.filter(row => !images.has(row.masterId));
   const serverName=serverOverride||hostServerName||'';
   const preset=FURNITURE_PRESETS.find(item=>FURNITURE.every(group=>item.selection[group.key]===furniture[group.key]));
   const canvas = useRef(null), previousAttempt = useRef(null);
@@ -63,15 +65,16 @@ function BadgeView({ rows, basic, serverName: hostServerName, loadAvatar, loadFu
     if (!active || (previousAttempt.current?.key === `${portraitKey}:${retry}` && previousAttempt.current.loader === loadAvatar)) return;
     let stopped = false;
     setLoading(true); setAttempt(1);
-    loadBadgeImagesWithRetry(portraitRows, loadAvatar, canvas.current.ownerDocument.defaultView, (partial, currentAttempt) => {
+    loadBadgeImagesWithRetry(portraitRows, loadAvatar, canvas.current.ownerDocument.defaultView, (partial, currentAttempt, replacements) => {
       if (!stopped) {
         setAttempt(currentAttempt);
         setImages(previous => new Map([...previous, ...partial]));
+        setFallbacks(replacements);
       }
     }, () => stopped).then(result => {
       if (!stopped) {
         previousAttempt.current = { key: `${portraitKey}:${retry}`, loader: loadAvatar };
-        setImages(result); setLoading(false);
+        setImages(result.images); setFallbacks(result.fallbacks); setLoading(false);
       }
     }).catch(reason => { if (!stopped) { setError(reason.message); setLoading(false); } });
     return () => { stopped = true; };
@@ -125,16 +128,16 @@ function BadgeView({ rows, basic, serverName: hostServerName, loadAvatar, loadFu
       h('label', null, '署名位置', h('select', {'aria-label':'署名位置',value:namePosition,onChange:event=>setNamePosition(event.target.value)},
         h('option',{value:'above'},'头像上方'),h('option',{value:'below'},'头像下方')))),
     h('div', { className: 'rp-toolbar' },
-      h('button', { className: 'rp-primary', disabled: loading || roomLoading || !rows.length, onClick: async () => {
+      h('button', { className: 'rp-primary', disabled: roomLoading || emptyPortraits.length > 0 || !rows.length, onClick: async () => {
         try { await downloadBadge(canvas.current); setError(''); } catch (reason) { setError(reason.message); }
       } }, '导出高清 PNG'),
       h('label', { className: 'rp-upload' }, '背景图片', h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', 'aria-label': '背景图片', onChange: event=>chooseLocalImage(event) })),
       background && h('button', { onClick: () => setBackground(null) }, '移除背景'),
       loading && h('span', { className: 'rp-muted', role: 'status' }, `${attempt > 1 ? `正在重试头像（第 ${attempt}/3 次）` : '头像加载中'} · ${portraitRows.length-missingPortraits.length}/${portraitRows.length}`)),
-    !loading && missingPortraits.length > 0 && h('div', { className: 'rp-portrait-error', role: 'alert' },
+    missingPortraits.length > 0 && (fallbacks.size > 0 || !loading) && h('div', { className: 'rp-portrait-error', role: 'alert' },
       h('strong', null, `${missingPortraits.length} 张头像加载失败`),
-      h('div', null, missingPortraits.map(row => row.targetName || row.name).join('、')),
-      h('button', { onClick: () => setRetry(value => value + 1) }, '重试头像')),
+      h('div', null, missingPortraits.map(row => `${row.targetName || row.name}${fallbacks.has(row.masterId)?`（暂用${fallbacks.get(row.masterId).name}）`:''}`).join('、')),
+      !loading && h('button', { onClick: () => setRetry(value => value + 1) }, '重试头像')),
     error && h('p', { role: 'alert', className: 'rp-warning' }, error),
     h('canvas', { ref: canvas, className: 'rp-card-canvas', role: 'img', 'aria-label': '改二进度名片' }),
     h('div',{className:'rp-classic-options'},

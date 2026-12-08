@@ -12,7 +12,7 @@ function loadImage(view, source) {
 }
 
 const decodedByView = new WeakMap();
-async function loadBadgeImages(rows, loadAvatar, view, onProgress = () => {}, shouldStop = () => false) {
+async function loadBadgeImages(rows, loadAvatar, view, onProgress = () => {}, shouldStop = () => false, localOnly = false) {
   if (!decodedByView.has(view)) decodedByView.set(view, new WeakMap());
   const byLoader = decodedByView.get(view);
   if (!byLoader.has(loadAvatar)) byLoader.set(loadAvatar, new Map());
@@ -25,17 +25,25 @@ async function loadBadgeImages(rows, loadAvatar, view, onProgress = () => {}, sh
       try {
         let image = decoded.get(row.masterId);
         if (!image) {
-          const source = await loadAvatar(row.masterId, row.familyId);
-          image = source?.startsWith('data:image/') ? await loadImage(view, source) : null;
-          if (image && (image.naturalWidth || image.width) > (image.naturalHeight || image.height)*2) {
-            const frame = gamePortraitFrame(image, loadAvatar.getMarginMagic?.(row.masterId));
-            const portrait = view.document.createElement('canvas');
-            portrait.width=165; portrait.height=110;
-            portrait.getContext('2d').drawImage(image,...frame,0,0,165,110);
-            image=portrait;
+          try {
+            const source = localOnly ? await loadAvatar.local?.(row.masterId) : await loadAvatar(row.masterId);
+            image = source?.startsWith('data:image/') ? await loadImage(view, source) : null;
+            if (image && (image.naturalWidth || image.width) > (image.naturalHeight || image.height)*2) {
+              const frame = gamePortraitFrame(image, loadAvatar.getMarginMagic?.(row.masterId));
+              const portrait = view.document.createElement('canvas');
+              portrait.width=165; portrait.height=110;
+              portrait.getContext('2d').drawImage(image,...frame,0,0,165,110);
+              image=portrait;
+            }
+            if (!image && source) await loadAvatar.invalidate?.(row.masterId);
+          } catch (_) { image = null; }
+          if (!image && !shouldStop() && loadAvatar.portrait) {
+            const source = await loadAvatar.portrait(row.masterId, localOnly);
+            image = source ? await loadImage(view, source) : null;
+            if (image && (image.naturalWidth || image.width) > (image.naturalHeight || image.height)*2) image = null;
+            if (!image && source) await loadAvatar.invalidatePortrait?.(row.masterId);
           }
           if (image) decoded.set(row.masterId, image);
-          else await loadAvatar.invalidate?.(row.masterId);
         }
         if (image) images.set(row.masterId, image);
       } catch (_) { /* Missing portraits stay readable and can be retried. */ }
@@ -50,19 +58,41 @@ async function loadBadgeImages(rows, loadAvatar, view, onProgress = () => {}, sh
 }
 
 async function loadBadgeImagesWithRetry(rows, loadAvatar, view, onProgress = () => {}, shouldStop = () => false) {
-  const images = new Map();
-  let pending = [...new Map(rows.map(row => [row.masterId, row])).values()];
+  const images = new Map(), fallbacks = new Map(), exact = new Set();
+  const uniqueRows = [...new Map(rows.map(row => [row.masterId, row])).values()];
+  const publish = attempt => onProgress(new Map(images), attempt, new Map(fallbacks));
+  const acceptExact = (partial, attempt) => {
+    for(const [id,image] of partial){images.set(id,image);exact.add(id);fallbacks.delete(id);}
+    publish(attempt);
+  };
+  await loadBadgeImages(uniqueRows,loadAvatar,view,(done,total,partial)=>acceptExact(partial,1),shouldStop,true);
+  let pending = uniqueRows.filter(row=>!exact.has(row.masterId));
+  const candidates = pending.flatMap(row=>row.portraitFallbacks||[]);
+  const localFallbacks = await loadBadgeImages([...new Map(candidates.map(row=>[row.masterId,row])).values()],loadAvatar,view,()=>{},shouldStop,true);
+  for(const row of pending){
+    const replacement=(row.portraitFallbacks||[]).find(candidate=>localFallbacks.has(candidate.masterId));
+    if(replacement){images.set(row.masterId,localFallbacks.get(replacement.masterId));fallbacks.set(row.masterId,replacement);}
+  }
+  publish(1);
   for (let attempt = 1; attempt <= 3 && pending.length && !shouldStop(); attempt++) {
     await loadBadgeImages(pending, loadAvatar, view, (done, total, partial) => {
-      for (const [id, image] of partial) images.set(id, image);
-      onProgress(new Map(images), attempt);
+      acceptExact(partial,attempt);
     }, shouldStop);
-    pending = pending.filter(row => !images.has(row.masterId));
+    pending = pending.filter(row => !exact.has(row.masterId));
     if (pending.length && attempt < 3 && !shouldStop()) {
       await new Promise(resolve => view.setTimeout(resolve, attempt * 1000));
     }
   }
-  return images;
+  for(const row of pending.filter(row=>!images.has(row.masterId))){
+    for(const candidate of row.portraitFallbacks||[]){
+      if(shouldStop())break;
+      const replacement=await loadBadgeImages([candidate],loadAvatar,view,()=>{},shouldStop);
+      if(replacement.has(candidate.masterId)){
+        images.set(row.masterId,replacement.get(candidate.masterId));fallbacks.set(row.masterId,candidate);publish(3);break;
+      }
+    }
+  }
+  return {images,fallbacks};
 }
 
 const CARD_GROUPS = [

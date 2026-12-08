@@ -8,6 +8,44 @@ const os = require('node:os');
 const path = require('node:path');
 const {pathToFileURL}=require('node:url');
 
+test('GitHub 小头像使用相同 ID，独立缓存可离线复用且版本变化重新下载',async()=>{
+  const directory=await fs.mkdtemp(path.join(os.tmpdir(),'poi-github-portraits-'));
+  const requests=[];
+  const create=version=>{
+    delete require.cache[require.resolve('../src/host-images')];
+    return require('../src/host-images').createAvatarLoader(undefined,undefined,{752:{api_version:[version]}},async url=>{requests.push(url);return png;},{cacheDir:directory});
+  };
+  try{
+    const loader=create('1');assert.equal(await loader.portrait(752,true),null);assert.equal(requests.length,0);
+    await Promise.all([loader.portrait(752),loader.portrait(752)]);
+    assert.deepEqual(requests,['https://raw.githubusercontent.com/KC3Kai/KC3Kai/master/src/assets/img/ships/752.png']);
+    const restored=create('1');assert.match(await restored.portrait(752,true),/^data:image\/png/);assert.equal(requests.length,1);
+    assert.equal(await restored.local(752),null);
+    const changed=create('2');assert.equal(await changed.portrait(752,true),null);await changed.portrait(752);assert.equal(requests.length,2);
+    await changed.invalidatePortrait(752);assert.equal(await changed.portrait(752,true),null);
+  }finally{await fs.rm(directory,{recursive:true,force:true});}
+});
+
+test('GitHub 失败或返回非图片不会固定缓存为失败，重试可恢复',async()=>{
+  let calls=0;
+  const loader=createAvatarLoader(undefined,undefined,{},async()=>{
+    if(++calls===1)throw new Error('offline');return calls===2?Buffer.from('not png'):png;
+  });
+  await assert.rejects(loader.portrait(752),/offline/);
+  await assert.rejects(loader.portrait(752),/有效PNG/);
+  assert.match(await loader.portrait(752),/^data:image\/png/);assert.equal(calls,3);
+  await assert.rejects(loader.portrait(1501),/ID无效/);
+});
+
+test('探测本地替代头像不会发起网络请求，本地缺失也不会缓存为永久失败',async()=>{
+  let calls=0;
+  const loader=createAvatarLoader(id=>`https://game.example/${id}.png`,'game.example',{},async()=>{calls++;return png;});
+  assert.equal(await loader.local(1),null);
+  assert.match(await loader.local(158),/^data:image\/webp/);
+  assert.equal(calls,0);
+  assert.match(await loader(1),/^data:image\/png/);assert.equal(calls,1);
+});
+
 test('非内置形态使用宿主网络下载同形态游戏图片，重复请求共享缓存', async () => {
   let requests = 0;
   const load = async url => { assert.equal(url,'https://game.example/1.png'); requests++; return png; };

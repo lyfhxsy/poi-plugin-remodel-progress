@@ -1,9 +1,45 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { buildGraph, analyze, inspectShip, filterRows, buildBadgeRows, summarizeBadge, isFinal } = require('../src/core');
+const { buildGraph, analyze, inspectShip, filterRows, buildBadgeRows, summarizeBadge, isFinal, portraitFallbackIds } = require('../src/core');
 const { master, ships, types, ship, form } = require('./fixtures');
 const graph = buildGraph(master);
+
+test('收到新主数据后自动加入新船改二和旧船新增改二，未持有也显示，持有后点亮',()=>{
+  const oldForms=[form(1100,'旧船',1101,20,1),form(1101,'旧船改',0,0,2)];
+  assert.equal(buildBadgeRows([],buildGraph(oldForms),types).length,0);
+  const updated=buildGraph([
+    oldForms[0],form(1101,'旧船改',1102,80,2),form(1102,'旧船改二',0,0,3),
+    form(1200,'新船',1201,20,4),form(1201,'新船改',1202,80,5),form(1202,'新船改二',0,0,6),
+  ]);
+  assert.deepEqual(buildBadgeRows([],updated,types).map(row=>[row.name,row.completed]),[['旧船',false],['新船',false]]);
+  const rows=buildBadgeRows([ship(1,1102,80),ship(2,1202,80)],updated,types);
+  assert.deepEqual(rows.map(row=>[row.masterId,row.completed]),[[1102,true],[1202,true]]);
+  assert.equal(inspectShip(ship(3,1101,80),updated).nextName,'旧船改二');
+});
+
+test('旧船新增改三或改二偵仍只计一个系列，头像使用实际持有的新形态',()=>{
+  for(const name of ['川内改三','川内改二偵']){
+    const updated=buildGraph([form(54,'川内',222,20,1),form(222,'川内改',158,60,2),form(158,'川内改二',751,92,3),form(751,name,0,0,4)]);
+    const before=buildBadgeRows([ship(1,158,175)],updated,types);
+    assert.equal(before.length,1);assert.equal(before[0].masterId,158);assert.equal(before[0].completed,true);
+    const after=buildBadgeRows([ship(1,158,175),ship(2,751,92)],updated,types);
+    assert.equal(after.length,1);assert.equal(after[0].masterId,751);assert.equal(after[0].completed,true);
+    assert.equal(after[0].targetName,name);
+    assert.equal(inspectShip(ship(1,158,175),updated).nextId,751);
+    assert.equal(inspectShip(ship(2,751,92),updated).status,'final');
+  }
+});
+
+test('新形态头像按改造前身降级，断开的新形态也能识别同舰内置头像',()=>{
+  const linked=buildGraph([form(54,'川内',222,20,1),form(222,'川内改',158,60,2),form(158,'川内改二',999,80,3),form(999,'川内改二偵',0,0,4)]);
+  assert.deepEqual(portraitFallbackIds(999,linked),[158,222,54]);
+  const isolated=buildGraph([form(54,'川内',0,0,1),form(158,'川内改二',0,0,2),form(999,'川内改二偵',0,0,3)]);
+  assert.deepEqual(portraitFallbackIds(999,isolated),[158,54]);
+  const row=inspectShip(ship(1,999,99),isolated);
+  assert.deepEqual(row.portraitFallbacks,[{masterId:158,name:'川内改二'},{masterId:54,name:'川内'}]);
+  assert.equal(new Set(portraitFallbackIds(11,graph)).size,portraitFallbackIds(11,graph).length);
+});
 
 test('下次改造：等于要求即达标，低一级仍需练级，材料不参与', () => {
   assert.equal(inspectShip(ship(1, 1, 20), graph).status, 'ready');

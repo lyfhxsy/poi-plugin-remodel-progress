@@ -33,12 +33,12 @@ const validWebp = bytes => bytes.length <= LIMIT && bytes.subarray(0, 4).toStrin
 function createAvatarLoader(getShipImgPath, ip, graphs = {}, request = requestPng, { cacheDir, marginMagics = {} } = {}) {
   const cache = cacheDir ? persistentRequests : new Map();
   const fileKeyFor = id => `${id}-v${encodeURIComponent(String(graphs[id]?.api_version?.[0] || '0')).slice(0, 100)}`;
-  const loader = async id => {
+  const loader = async (id, localOnly = false) => {
     if (!Number.isInteger(id) || id < 1 || id >= 1500) throw new Error('舰娘形态ID无效');
     const version = graphs[id]?.api_version?.[0] || '0';
     const fileKey = fileKeyFor(id);
     const key = cacheDir ? path.join(cacheDir, fileKey) : fileKey;
-    if (cache.has(key)) return cache.get(key);
+    if (!localOnly && cache.has(key)) return cache.get(key);
     const promise = (async () => {
       try {
         const bytes = await fs.promises.readFile(path.join(__dirname, 'assets', 'portraits', `${id}.webp`));
@@ -65,6 +65,7 @@ function createAvatarLoader(getShipImgPath, ip, graphs = {}, request = requestPn
           }
         } catch (_) { /* Cache misses do not prevent loading an image. */ }
       }
+      if (localOnly) return null;
       if (!source || !(source.startsWith('https:') || source.startsWith('http:'))) throw new Error('未找到可用的头像资源');
       const bytes = await request(source);
       if (!validPng(bytes)) throw new Error('头像不是有效PNG');
@@ -79,6 +80,7 @@ function createAvatarLoader(getShipImgPath, ip, graphs = {}, request = requestPn
       }
       return `data:image/png;base64,${bytes.toString('base64')}`;
     })();
+    if (localOnly) return promise;
     if (cache.size >= 300) cache.delete(cache.keys().next().value);
     cache.set(key, promise);
     try { return await promise; } catch (error) { cache.delete(key); throw error; }
@@ -89,6 +91,48 @@ function createAvatarLoader(getShipImgPath, ip, graphs = {}, request = requestPn
     if (cacheDir) await fs.promises.rm(path.join(cacheDir, fileKey + '.png'), {force:true}).catch(() => {});
   };
   loader.getMarginMagic = id => marginMagics[id]?.normal;
+  loader.local = id => loader(id, true);
+  // Already cropped, same-form KC3 portraits are the final source after game
+  // images fail to download, decode, or provide usable crop metadata.
+  loader.portrait = async (id, localOnly = false) => {
+    if (!Number.isInteger(id) || id < 1 || id >= 1500) throw new Error('舰娘形态ID无效');
+    const fileKey = fileKeyFor(id) + '.github';
+    const key = cacheDir ? path.join(cacheDir, fileKey) : fileKey;
+    if (!localOnly && cache.has(key)) return cache.get(key);
+    const promise = (async () => {
+      const destination = cacheDir && path.join(cacheDir, fileKey + '.png');
+      if (destination) {
+        try {
+          const stat = await fs.promises.stat(destination);
+          if (stat.size <= LIMIT) {
+            const bytes = await fs.promises.readFile(destination);
+            if (validPng(bytes)) return `data:image/png;base64,${bytes.toString('base64')}`;
+          }
+        } catch (_) { /* A cache miss can use the remote portrait. */ }
+      }
+      if (localOnly) return null;
+      const bytes = await request(`https://raw.githubusercontent.com/KC3Kai/KC3Kai/master/src/assets/img/ships/${id}.png`);
+      if (!validPng(bytes)) throw new Error('头像不是有效PNG');
+      if (destination) {
+        const temporary = `${destination}.${randomUUID()}.tmp`;
+        try {
+          await fs.promises.mkdir(cacheDir, { recursive: true });
+          await fs.promises.writeFile(temporary, bytes); await fs.promises.rename(temporary, destination);
+        } catch (_) { /* Downloaded portraits remain usable without writable storage. */ }
+        finally { await fs.promises.rm(temporary, { force: true }).catch(() => {}); }
+      }
+      return `data:image/png;base64,${bytes.toString('base64')}`;
+    })();
+    if (localOnly) return promise;
+    if (cache.size >= 300) cache.delete(cache.keys().next().value);
+    cache.set(key, promise);
+    try { return await promise; } catch (error) { cache.delete(key); throw error; }
+  };
+  loader.invalidatePortrait = async id => {
+    const fileKey = fileKeyFor(id) + '.github';
+    cache.delete(cacheDir ? path.join(cacheDir, fileKey) : fileKey);
+    if (cacheDir) await fs.promises.rm(path.join(cacheDir, fileKey + '.png'), {force:true}).catch(() => {});
+  };
   return loader;
 }
 

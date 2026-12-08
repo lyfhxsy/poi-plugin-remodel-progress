@@ -1,5 +1,6 @@
 'use strict';
 const { normalizeShipSearch } = require('./ship-search');
+const PORTRAIT_FAMILIES = require('./data/portrait-families.json').map(family=>({...family,aliases:family.aliases.map(normalizeShipSearch)}));
 
 const LABELS = {
   final: '已最终改造', cycle_final: '循环改造 · 已完成',
@@ -57,7 +58,28 @@ function buildGraph(raw) {
     }
     path.forEach(n => visited.add(n));
   }
-  return { master, families, familyById, cycles };
+  return { master, families, familyById, cycles, portraitFallbacksById:new Map() };
+}
+
+function portraitFallbackIds(id, graph) {
+  if(graph.portraitFallbacksById.has(id))return graph.portraitFallbacksById.get(id);
+  const form=graph.master.get(id),family=graph.families.get(graph.familyById.get(id));
+  if(!form||!family)return [];
+  const seen=new Set([id]),queue=[id],fallbacks=[];
+  for(let cursor=0;cursor<queue.length;cursor++){
+    for(const candidate of family.members){
+      if(!seen.has(candidate)&&positive(graph.master.get(candidate).api_aftershipid)===queue[cursor]){
+        seen.add(candidate);queue.push(candidate);fallbacks.push(candidate);
+      }
+    }
+  }
+  const name=normalizeShipSearch(form.api_name);
+  const bundled=PORTRAIT_FAMILIES.find(item=>item.rootId===family.id)||PORTRAIT_FAMILIES.find(item=>item.aliases.some(alias=>name===alias||name.startsWith(alias+'改')||name.startsWith(alias+' ')));
+  for(const candidate of [...(bundled?.portraitIds||[]),bundled?.rootId,family.id]){
+    if(candidate&&!seen.has(candidate)){seen.add(candidate);fallbacks.push(candidate);}
+  }
+  graph.portraitFallbacksById.set(id,fallbacks);
+  return fallbacks;
 }
 
 function inspectShip(ship, graph, types = {}) {
@@ -69,6 +91,7 @@ function inspectShip(ship, graph, types = {}) {
     reading: form?.api_yomi || '', typeId: positive(form?.api_stype),
     type: types[form?.api_stype]?.api_name || '未知舰种',
     familyId: graph.familyById.get(id) || `unknown-${id}`,
+    portraitFallbacks: portraitFallbackIds(id, graph).map(masterId=>({masterId,name:graph.master.get(masterId)?.api_name||`#${masterId}`})),
     status: 'unknown', nextId: 0, nextName: '', nextLevel: null, remaining: null,
     cycle: graph.cycles.get(id) || null, route: [], reason: '',
   };
@@ -196,6 +219,7 @@ function buildBadgeRows(ships, graph, types = {}) {
     });
     const portrait = completedShips.length ? graph.master.get(Number(completedShips[0].api_ship_id)) : target;
     result.push({ familyId: family.id, masterId: Number(portrait.api_id),
+      portraitFallbacks: portraitFallbackIds(Number(portrait.api_id), graph).map(masterId=>({masterId,name:graph.master.get(masterId)?.api_name||`#${masterId}`})),
       name: family.name, targetName: portrait.api_name,
       typeId: Number(target.api_stype), type: types[target.api_stype]?.api_name || '其他舰种',
       sortId: Number(target.api_sort_id || target.api_id),
@@ -211,4 +235,4 @@ function summarizeBadge(rows) {
   return { total: rows.length, completed, percent: rows.length ? Math.round(completed / rows.length * 100) : 0 };
 }
 
-module.exports = { LABELS, buildGraph, inspectShip, analyze, filterRows, familyRows, summarize, isFinal, buildBadgeRows, summarizeBadge, isKaiNiForm };
+module.exports = { LABELS, buildGraph, inspectShip, analyze, filterRows, familyRows, summarize, isFinal, buildBadgeRows, summarizeBadge, isKaiNiForm, portraitFallbackIds };
