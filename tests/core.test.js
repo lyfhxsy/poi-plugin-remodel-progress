@@ -28,6 +28,15 @@ test('清单逐艘保留重复船，排除已完成循环的可选转换', () =>
   assert.equal(filterRows(rows, { lockedOnly: true }).length, 5);
   assert.equal(filterRows(rows, { typeId: '11' }).length, 2);
 });
+
+test('改造清单搜索兼容简繁舰名，读音、全角编号和英文大小写仍可搜索',()=>{
+  const g=buildGraph([form(101,'時雨改三',0,0,1),form(102,'龍鳳改二',0,0,2),form(103,'Johnston',0,0,3)]);
+  g.master.get(101).api_yomi='しぐれ';
+  const rows=analyze([ship(123,101,99),ship(124,102,90),ship(125,103,80)],g,types);
+  for(const [query,id] of [['时雨',123],['時雨',123],['しぐれ',123],['１２３',123],['龙凤',124],['JOHNSTON',125]]){
+    assert.deepEqual(filterRows(rows,{query,status:'all'}).map(row=>row.instanceId),[id]);
+  }
+});
 test('名片从所有已开放改二的系列生成，未持有也计入；只有一改的系列排除', () => {
   const rows = buildBadgeRows(ships, graph, types);
   assert.equal(rows.length, 3);

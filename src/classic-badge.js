@@ -23,7 +23,6 @@ function cover(ctx,image,x,y,width,height) {
 }
 function portraitCrop(image){
   const width=image.naturalWidth||image.width,height=image.naturalHeight||image.height;
-  if(width>height*2)return [Math.min(width-height,height*.8),0,height,height];
   const size=Math.min(width,height);
   return [(width-size)/2,(height-size)/2,size,size];
 }

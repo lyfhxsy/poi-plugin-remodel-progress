@@ -62,7 +62,7 @@ function HostApp(props) {
   const detached = !!env.window?.isWindowMode;
   const [largeSession, setLargeSession] = React.useState(null);
   const largeWindow = React.useRef(null);
-  const loadAvatar = React.useMemo(() => createAvatarLoader(getShipImgPath, props.serverIp, props.graphs, requestImage, requestImage, { cacheDir: avatarCacheDir }), [props.serverIp, props.graphs]);
+  const loadAvatar = React.useMemo(() => createAvatarLoader(getShipImgPath, props.serverIp, props.graphs, requestImage, { cacheDir: avatarCacheDir, marginMagics: props.marginMagics }), [props.serverIp, props.graphs, props.marginMagics]);
   const closeLarge = React.useCallback(() => {
     setLargeSession(null);
     hostRemote?.getCurrentWindow().focus();
@@ -101,6 +101,7 @@ const ConnectedHostApp = connect(state => ({
   serverIp: state.info?.server?.ip,
   serverName: state.info?.server?.name,
   graphs: state.const?.$graphs || EMPTY,
+  marginMagics: state.fcd?.shipavatar?.marginMagics || EMPTY,
   useitems: state.info?.useitems,
   resources: state.info?.resources,
   equips: state.info?.equips,

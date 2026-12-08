@@ -112,7 +112,7 @@ function App({ ships = {}, master = {}, types = {}, basic = {}, serverName, usei
   }, [analyzed, graph, inventory, materialTable, upgradeIndex]);
   const badges = useMemo(() => buildBadgeRows(ships, graph, types), [ships, graph, types]);
   const accountId = basic.api_member_id ? String(basic.api_member_id) : '';
-  return h('section', { className: 'rp' }, h('style', null, styles),
+  return h('section', { className: detached ? 'rp rp-detached' : 'rp' }, h('style', null, styles),
     h('div', { className: 'rp-content' }, h('header', { className: 'rp-header' }, h('div', { className: 'rp-title' },
       h('div', { className: 'rp-brand' }, 'POI / FLEET REMODEL ARCHIVE'), h('h1', null, '改造航路'), h('p', { className: 'rp-muted' }, '查看改造状态，记录每一次成长。')),
     h('div', { className: 'rp-header-actions' }, h('div', { className: 'rp-tabs', 'aria-label': '插件页面' }, ...[['list', '改造清单'], ['progress', '改二进度'], ['badge', '生成名片']].map(([id, label]) => h('button', { key: id, className: tab === id ? 'active' : '', 'aria-pressed': tab === id, onClick: () => { setTab(id); if (id === 'badge') setCardOpened(true); } }, label))),

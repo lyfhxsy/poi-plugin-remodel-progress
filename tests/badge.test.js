@@ -86,9 +86,17 @@ test('离开页面后停止后续自动重试', async () => {
   assert.equal(calls,1); assert.equal(result.size,0);
 });
 
-test('游戏长条头像裁到左侧脸部，普通缩略图和上传图片保持居中裁切',()=>{
+test('已定位的头像小图保持居中裁切',()=>{
   const {portraitCrop}=require('../src/classic-badge');
-  assert.deepEqual(portraitCrop({naturalWidth:998,naturalHeight:182}),[145.6,0,182,182]);
   assert.deepEqual(portraitCrop({naturalWidth:165,naturalHeight:110}),[27.5,0,110,110]);
   assert.deepEqual(portraitCrop({naturalWidth:100,naturalHeight:200}),[0,50,100,100]);
+});
+
+test('游戏横条根据每个舰娘的偏移定位，缺少定位数据不生成错误头像',()=>{
+  const {gamePortraitFrame}=require('../src/portrait');
+  const image={naturalWidth:998,naturalHeight:182};
+  assert.deepEqual(gamePortraitFrame(image,0.5),[88,3,264,176]);
+  assert.deepEqual(gamePortraitFrame(image,2),[352,3,264,176]);
+  assert.deepEqual(gamePortraitFrame(image,10),[734,3,264,176]);
+  assert.throws(()=>gamePortraitFrame(image,undefined),/定位数据/);
 });

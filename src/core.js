@@ -1,4 +1,5 @@
 'use strict';
+const { normalizeShipSearch } = require('./ship-search');
 
 const LABELS = {
   final: '已最终改造', cycle_final: '循环改造 · 已完成',
@@ -117,12 +118,12 @@ function familyRows(rows) {
 }
 
 function filterRows(rows, options = {}) {
-  const query = (options.query || '').trim().toLocaleLowerCase();
+  const query = normalizeShipSearch((options.query || '').trim());
   let result = rows.filter(row => (!options.lockedOnly || row.locked) &&
     (!options.typeId || row.typeId === Number(options.typeId)) &&
     (options.status === 'ignored' ? row.ignored : options.includeIgnored || !row.ignored));
   if (options.unique) result = familyRows(result);
-  result = result.filter(row => (!query || `${row.name} ${row.reading} ${row.instanceId}`.toLocaleLowerCase().includes(query)) &&
+  result = result.filter(row => (!query || normalizeShipSearch(`${row.name} ${row.reading} ${row.instanceId}`).includes(query)) &&
     (!options.status || options.status === 'all' || options.status === 'ignored' ||
     (options.status === 'unfinished' ? !isFinal(row) && row.status !== 'unknown' :
       options.status === 'final' ? isFinal(row) :

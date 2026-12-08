@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { startPreview } = require('./preview');
+const { normalizeShipSearch } = require('../src/ship-search');
 
 (async () => {
   const server = await startPreview(4181);
@@ -43,6 +44,25 @@ const { startPreview } = require('./preview');
     await popup.setViewportSize({ width: 1200, height: 850 });
     await popup.locator('tbody tr').first().waitFor();
     assert.equal(await popup.locator('table').evaluate(table => getComputedStyle(table).display), 'table');
+    await popup.getByRole('button',{name:'全部',exact:true}).click();
+    for(const viewport of [{width:1200,height:850},{width:1200,height:500},{width:700,height:500}]){
+      await popup.setViewportSize(viewport);
+      await popup.locator('.rp').evaluate(element=>{element.scrollTop=0;});
+      await popup.mouse.move(viewport.width/2,viewport.height/2);
+      await popup.mouse.wheel(0,1800);
+      await popup.waitForFunction(()=>document.querySelector('.rp').scrollTop>0,{},{timeout:3000});
+      await popup.locator('.rp').evaluate(element=>{element.scrollTop=element.scrollHeight;});
+      await expect(popup.locator('.rp-pagination')).toBeInViewport();
+      assert.equal(await popup.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    }
+    await popup.setViewportSize({width:1200,height:850});
+    await popup.locator('.rp').evaluate(element=>{element.scrollTop=0;});
+    const previewData=await(await popup.request.get('http://127.0.0.1:4181/data.json')).json();
+    const searchForm=previewData.ships.map(ship=>previewData.master.find(form=>Number(form.api_id)===ship.api_ship_id)).find(form=>/[時龍鶴風雲長]/u.test(form.api_name));
+    assert.ok(searchForm);
+    await popup.getByRole('textbox',{name:'搜索舰娘'}).fill(normalizeShipSearch(searchForm.api_name));
+    await expect(popup.locator('tbody tr').first()).toContainText(searchForm.api_name);
+    await popup.getByRole('textbox',{name:'搜索舰娘'}).fill('');
     await popup.screenshot({ path: path.join(output, 'layout-large-window.png'), fullPage: false });
     await popup.getByRole('textbox', { name: '搜索舰娘' }).fill('睦月');
     await popup.getByRole('button', { name: '忽略 睦月 #3', exact: true }).click();

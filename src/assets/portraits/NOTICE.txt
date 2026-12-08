@@ -1,0 +1,11 @@
+Portraits for kai-ni and later ship forms are bundled as lossless WebP.
+Source PNGs:
+https://github.com/KC3Kai/KC3Kai/tree/master/src/assets/img/ships
+
+Included form IDs follow the plugin's kai-ni rules and game master data.
+Decoded RGBA pixels are preserved during conversion.
+Other forms use local poi game images or download the same form from the game server.
+The running plugin does not request GitHub portrait images.
+
+KanColle character artwork belongs to its respective rights holders.
+The plugin's MIT license applies to plugin code and does not relicense game artwork.

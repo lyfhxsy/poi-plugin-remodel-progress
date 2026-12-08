@@ -29,17 +29,32 @@ function requestPng(url) {
 const persistentRequests = new Map();
 const SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const validPng = bytes => bytes.length <= LIMIT && bytes.subarray(0, 8).equals(SIGNATURE);
-function createAvatarLoader(getShipImgPath, ip, graphs = {}, request = requestPng, thumbnailRequest = request, { cacheDir } = {}) {
+const validWebp = bytes => bytes.length <= LIMIT && bytes.subarray(0, 4).toString() === 'RIFF' && bytes.subarray(8, 12).toString() === 'WEBP';
+function createAvatarLoader(getShipImgPath, ip, graphs = {}, request = requestPng, { cacheDir, marginMagics = {} } = {}) {
   const cache = cacheDir ? persistentRequests : new Map();
   const fileKeyFor = id => `${id}-v${encodeURIComponent(String(graphs[id]?.api_version?.[0] || '0')).slice(0, 100)}`;
   const loader = async id => {
     if (!Number.isInteger(id) || id < 1 || id >= 1500) throw new Error('舰娘形态ID无效');
-    if (!getShipImgPath) throw new Error('当前 poi 不提供舰娘图片接口');
     const version = graphs[id]?.api_version?.[0] || '0';
     const fileKey = fileKeyFor(id);
     const key = cacheDir ? path.join(cacheDir, fileKey) : fileKey;
     if (cache.has(key)) return cache.get(key);
     const promise = (async () => {
+      try {
+        const bytes = await fs.promises.readFile(path.join(__dirname, 'assets', 'portraits', `${id}.webp`));
+        if (!validWebp(bytes)) throw new Error('内置头像损坏，请重新安装插件');
+        return `data:image/webp;base64,${bytes.toString('base64')}`;
+      } catch (error) { if (error.code !== 'ENOENT') throw error; }
+      const source = getShipImgPath?.(id, 'remodel', false, ip, version);
+      if (source?.startsWith('file:')) {
+        try {
+          const file = fileURLToPath(source), stat = await fs.promises.stat(file);
+          if (stat.size <= LIMIT) {
+            const bytes = await fs.promises.readFile(file);
+            if (validPng(bytes)) return `data:image/png;base64,${bytes.toString('base64')}`;
+          }
+        } catch (_) { /* A missing game cache does not prevent using bundled portraits. */ }
+      }
       if (cacheDir) {
         try {
           const file = path.join(cacheDir, fileKey + '.png'), stat = await fs.promises.stat(file);
@@ -50,19 +65,8 @@ function createAvatarLoader(getShipImgPath, ip, graphs = {}, request = requestPn
           }
         } catch (_) { /* Cache misses do not prevent loading an image. */ }
       }
-      const source = getShipImgPath(id, 'remodel', false, ip, version);
-      let bytes;
-      if (source.startsWith('file:')) {
-        const file = fileURLToPath(source);
-        const stat = await fs.promises.stat(file);
-        if (stat.size > LIMIT) throw new Error('头像超过大小限制');
-        bytes = await fs.promises.readFile(file);
-      } else if (source.startsWith('https:') || source.startsWith('http:')) {
-        try {
-          bytes = await thumbnailRequest(`https://raw.githubusercontent.com/KC3Kai/KC3Kai/master/src/assets/img/ships/${id}.png`);
-          if (!validPng(bytes)) throw new Error('头像不是有效PNG');
-        } catch (_) { bytes = await request(source); }
-      } else throw new Error('未找到可用的头像资源');
+      if (!source || !(source.startsWith('https:') || source.startsWith('http:'))) throw new Error('未找到可用的头像资源');
+      const bytes = await request(source);
       if (!validPng(bytes)) throw new Error('头像不是有效PNG');
       if (cacheDir) {
         const destination = path.join(cacheDir, fileKey + '.png');
@@ -84,6 +88,7 @@ function createAvatarLoader(getShipImgPath, ip, graphs = {}, request = requestPn
     cache.delete(cacheDir ? path.join(cacheDir, fileKey) : fileKey);
     if (cacheDir) await fs.promises.rm(path.join(cacheDir, fileKey + '.png'), {force:true}).catch(() => {});
   };
+  loader.getMarginMagic = id => marginMagics[id]?.normal;
   return loader;
 }
 

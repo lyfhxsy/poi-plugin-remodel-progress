@@ -13,7 +13,7 @@ function ProgressView({ rows }) {
   const groups = useMemo(() => collectionGroups(rows).map(group => ({ ...group, total: group.rows.length,
     completed: group.rows.filter(row => row.completed).length,
     rows: group.rows.filter(row => (status === 'all' || row.completed === (status === 'done')) &&
-      (!query.trim() || `${row.name} ${row.targetName}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))),
+      (!query.trim() || normalizeShipSearch(`${row.name} ${row.targetName}`).includes(normalizeShipSearch(query.trim())))),
   })).filter(group => group.rows.length), [rows, status, query]);
   return h('div', { className: 'rp-collection' },
     h('div', { className: 'rp-collection-totals' },

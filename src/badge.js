@@ -1,6 +1,7 @@
 'use strict';
 
 const { summarizeBadge } = require('./core');
+const { gamePortraitFrame } = require('./portrait');
 function loadImage(view, source) {
   return new Promise(resolve => {
     const image = new view.Image();
@@ -26,6 +27,13 @@ async function loadBadgeImages(rows, loadAvatar, view, onProgress = () => {}, sh
         if (!image) {
           const source = await loadAvatar(row.masterId, row.familyId);
           image = source?.startsWith('data:image/') ? await loadImage(view, source) : null;
+          if (image && (image.naturalWidth || image.width) > (image.naturalHeight || image.height)*2) {
+            const frame = gamePortraitFrame(image, loadAvatar.getMarginMagic?.(row.masterId));
+            const portrait = view.document.createElement('canvas');
+            portrait.width=165; portrait.height=110;
+            portrait.getContext('2d').drawImage(image,...frame,0,0,165,110);
+            image=portrait;
+          }
           if (image) decoded.set(row.masterId, image);
           else await loadAvatar.invalidate?.(row.masterId);
         }

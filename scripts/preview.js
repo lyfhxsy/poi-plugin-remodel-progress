@@ -33,8 +33,9 @@ async function startPreview(port = 4178) {
     else if (url.pathname === '/') {
       const panel = Math.max(320, Math.min(800, Number(url.searchParams.get('panel')) || 560));
       const embedded = url.searchParams.has('embedded');
+      const detached = url.searchParams.has('detached');
       response.setHeader('Content-Type', 'text/html; charset=utf-8');
-      response.end(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>改造航路 · 开发预览</title><style>body{margin:0;background:#0c1825}#preview-host{display:grid;grid-template-columns:minmax(0,1fr) ${panel}px;height:calc(100vh - 72px);margin-top:72px}#preview-host>aside{background:#30363f;color:#a5bccd;display:grid;place-items:center;font:20px sans-serif}#preview-host>#root{min-width:0;overflow:auto}</style>${embedded ? '<div id="preview-host"><aside>游戏区域 · 布局测试</aside><div id="root"></div></div>' : '<div id="root"></div>'}<script src="/bundle.js"></script></html>`);
+      response.end(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>改造航路 · 开发预览</title><style>body{margin:0;background:#0c1825}#preview-host{display:grid;grid-template-columns:minmax(0,1fr) ${panel}px;height:calc(100vh - 72px);margin-top:72px}#preview-host>aside{background:#30363f;color:#a5bccd;display:grid;place-items:center;font:20px sans-serif}#preview-host>#root{min-width:0;overflow:auto}${detached?'body{overflow:hidden}#plugin-mountpoint{display:flex;flex-direction:column;height:100vh}#titlebar{height:29px;flex-shrink:0;background:#30363f}.poi-app-tabpane{flex:1;min-height:0;width:100%;overflow:hidden}.poi-app-tabpane>#root{height:100%}':''}</style>${embedded ? '<div id="preview-host"><aside>游戏区域 · 布局测试</aside><div id="root"></div></div>' : detached ? '<div id="plugin-mountpoint"><div id="titlebar"></div><div class="poi-app-tabpane"><div id="root"></div></div></div>' : '<div id="root"></div>'}<script src="/bundle.js"></script></html>`);
     }
     else { response.statusCode = 404; response.end(); }
   });

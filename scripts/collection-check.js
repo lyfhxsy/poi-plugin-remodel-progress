@@ -19,8 +19,10 @@ const fixtures = require('../tests/fixtures');
   expectedPortraitIds.add(ships[ships.length-1].api_ship_id);
   const portraits = {};
   for (const row of rows) {
-    const file = path.join(output, 'portraits', `${row.masterId}.png`);
-    if (fs.existsSync(file)) portraits[row.masterId] = `data:image/png;base64,${fs.readFileSync(file).toString('base64')}`;
+    const bundled = path.resolve(__dirname, '../src/assets/portraits', `${row.masterId}.webp`);
+    const cached = path.join(output, 'portraits', `${row.masterId}.png`);
+    if (fs.existsSync(bundled)) portraits[row.masterId] = `data:image/webp;base64,${fs.readFileSync(bundled).toString('base64')}`;
+    else if (fs.existsSync(cached)) portraits[row.masterId] = `data:image/png;base64,${fs.readFileSync(cached).toString('base64')}`;
   }
   const data = { ships, master, types, serverName:'横須賀鎮守府', basic: { api_nickname: '青空镇守府', api_member_id: 'preview', api_level: 120 }, demo: true };
   const furnitureSources={};
@@ -51,6 +53,11 @@ const fixtures = require('../tests/fixtures');
     await page.getByRole('button', { name: '改二进度', exact: true }).click();
     await page.locator('.rp-collection-ship').first().waitFor();
     assert.equal(await page.locator('.rp-collection-ship').count(), rows.length);
+    if(master.some(form=>form.api_name==='時雨')){
+      await page.getByRole('textbox',{name:'搜索改二进度',exact:true}).fill('时雨');
+      assert.ok(await page.locator('.rp-collection-ship').filter({hasText:'時雨'}).count());
+      await page.getByRole('textbox',{name:'搜索改二进度',exact:true}).fill('');
+    }
     assert.equal(await page.locator('img,canvas').count(), 0);
     assert.equal(await page.evaluate(() => window.avatarRequests), 0);
     assert.equal(await page.evaluate(() => window.furnitureRequests), 0);
