@@ -99,9 +99,11 @@ function parseWiki(text, successors = {}) {
   for (const data of records) {
     const remodel = data['改造'];
     if (!remodel || !(remodel['等级'] > 0)) continue;
-    const toId = books.get(String(remodel['改造后'])) || Number(successors[data.ID]);
+    const wikiTarget = books.get(String(remodel['改造后']));
+    const toId = wikiTarget ?? Number(successors[data.ID]);
     if (!Number.isSafeInteger(toId) || toId <= 0) continue;
     const row = { fromId: data.ID, toId, equipCost: [], unknownCosts: [] };
+    if (wikiTarget === undefined) row.partial = true;
     const raw = remodel['图纸'];
     if (raw != null && typeof raw !== 'string') throw new Error('Wiki 物品需求格式变化');
     for (const token of (raw || '').trim().split(/\s+/).filter(Boolean)) {

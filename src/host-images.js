@@ -133,6 +133,56 @@ function createAvatarLoader(getShipImgPath, ip, graphs = {}, request = requestPn
     cache.delete(cacheDir ? path.join(cacheDir, fileKey) : fileKey);
     if (cacheDir) await fs.promises.rm(path.join(cacheDir, fileKey + '.png'), {force:true}).catch(() => {});
   };
+  loader.characterFull = async (id, localOnly = false) => {
+    if (!Number.isInteger(id) || id < 1 || id >= 1500) throw new Error('舰娘形态ID无效');
+    const fileKey = fileKeyFor(id) + '.full';
+    const key = cacheDir ? path.join(cacheDir, fileKey) : fileKey;
+    if (!localOnly && cache.has(key)) return cache.get(key);
+    const promise = (async () => {
+      const destination = cacheDir && path.join(cacheDir, fileKey + '.png');
+      if (destination) {
+        try {
+          const stat = await fs.promises.stat(destination);
+          if (stat.size <= LIMIT) {
+            const bytes = await fs.promises.readFile(destination);
+            if (validPng(bytes)) return `data:image/png;base64,${bytes.toString('base64')}`;
+          }
+        } catch (_) { /* A cache miss can use the host image. */ }
+      }
+      const source = getShipImgPath?.(id, 'character_full', false, ip, graphs[id]?.api_version?.[0]);
+      if (source?.startsWith('file:')) {
+        try {
+          const file = fileURLToPath(source), stat = await fs.promises.stat(file);
+          if (stat.size <= LIMIT) {
+            const bytes = await fs.promises.readFile(file);
+            if (validPng(bytes)) return `data:image/png;base64,${bytes.toString('base64')}`;
+          }
+        } catch (_) { /* A missing host image should not fail over yet. */ }
+      }
+      if (localOnly) return null;
+      if (!source || !(source.startsWith('https:') || source.startsWith('http:'))) throw new Error('未找到可用的立绘资源');
+      const bytes = await request(source);
+      if (!validPng(bytes)) throw new Error('立绘不是有效PNG');
+      if (destination) {
+        const temporary = `${destination}.${randomUUID()}.tmp`;
+        try {
+          await fs.promises.mkdir(cacheDir, { recursive: true });
+          await fs.promises.writeFile(temporary, bytes); await fs.promises.rename(temporary, destination);
+        } catch (_) { /* A read-only cache must not break the card. */ }
+        finally { await fs.promises.rm(temporary, { force: true }).catch(() => {}); }
+      }
+      return `data:image/png;base64,${bytes.toString('base64')}`;
+    })();
+    if (localOnly) return promise;
+    if (cache.size >= 300) cache.delete(cache.keys().next().value);
+    cache.set(key, promise);
+    try { return await promise; } catch (error) { cache.delete(key); throw error; }
+  };
+  loader.invalidateCharacterFull = async id => {
+    const fileKey = fileKeyFor(id) + '.full';
+    cache.delete(cacheDir ? path.join(cacheDir, fileKey) : fileKey);
+    if (cacheDir) await fs.promises.rm(path.join(cacheDir, fileKey + '.png'), {force:true}).catch(() => {});
+  };
   return loader;
 }
 

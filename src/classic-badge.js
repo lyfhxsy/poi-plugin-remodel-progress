@@ -21,6 +21,17 @@ function cover(ctx,image,x,y,width,height) {
   ctx.save();ctx.beginPath();ctx.rect(x,y,width,height);ctx.clip();
   ctx.drawImage(image,x+(width-w*scale)/2,y+(height-h*scale)/2,w*scale,h*scale);ctx.restore();
 }
+function contain(ctx,image,x,y,width,height) {
+  const w=image.naturalWidth||image.width,h=image.naturalHeight||image.height;
+  const scale=Math.min(width/w,height/h);
+  ctx.drawImage(image,x+(width-w*scale)/2,y+(height-h*scale)/2,w*scale,h*scale);
+}
+function drawPortrait(ctx,image,width,height,adjustment) {
+  const w=image.naturalWidth||image.width,h=image.naturalHeight||image.height;
+  const baseScale=height*2/h, scale=baseScale*(adjustment?.scale??1);
+  const x=width-140-w*scale/2+(adjustment?.offsetX??0), y=-height/8+(adjustment?.offsetY??0);
+  ctx.drawImage(image,x,y,w*scale,h*scale);
+}
 function portraitCrop(image){
   const width=image.naturalWidth||image.width,height=image.naturalHeight||image.height;
   const size=Math.min(width,height);
@@ -55,6 +66,7 @@ function drawClassicBadge(canvas,rows,options,images,groups) {
   canvas.width=width*2;canvas.height=height*2;
   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('无法创建图片画布');
   ctx.scale(2,2);drawRoom(ctx,width,height,options);
+  if(options.portraitImage)drawPortrait(ctx,options.portraitImage,width,height,options.portraitAdjustment);
   const text=(value,x,y,size=14,align='left',maxWidth)=>{
     ctx.save();ctx.font=`${size}px "Times New Roman","SimSun",serif`;ctx.textAlign=align;
     ctx.lineJoin='round';ctx.strokeStyle='#111';ctx.lineWidth=size>=18?3:2;ctx.fillStyle='#fff';

@@ -14,8 +14,16 @@ test('按图鉴号映射 API ID，保留星级和未知材料，缺目标用游�
   assert.equal(ships['80-275'].newarm, 3);
   assert.deepEqual(ships['80-275'].equipCost, [{ name: '熟练瞭望员(★MAX)', n: 1 }]);
   assert.equal(ships['275-541'].factory, 4);
+  assert.equal(ships['275-541'].partial, true);
   assert.deepEqual(ships['275-541'].unknownCosts, ['未知材料x2']);
   assert.equal(parseWiki(LUA)['275-541'], undefined);
+});
+test('Wiki 缺少目标时用游戏后继补方向，但明确标记材料记录不完整', () => {
+  const ships = parseWiki(LUA, { 275: 541 });
+  const requirements = require('../src/materials').requirementsFor(275, 541, { resources: {}, useitems: {} }, ships);
+  assert.equal(requirements.known, true);
+  assert.equal(requirements.incomplete, true);
+  assert.equal(requirements.items.find(item => item.key === 'factory').needed, 4);
 });
 test('只解析数据，不执行 Lua 表达式，格式变化或空正文不能覆盖缓存', () => {
   assert.throws(() => parseWiki('return os.execute("bad")'), /未解析/);

@@ -68,6 +68,34 @@ test('名片合并同类舰种并保留全部舰娘，输出为横向高清画�
   const layout = require('../src/classic-badge').classicLayout(groups);
   assert.ok(layout.width > layout.height);
 });
+test('右侧立绘默认展示上半身，缩放围绕顶部中心且偏移可超过200',()=>{
+  const {drawClassicBadge}=require('../src/classic-badge');
+  const rows=[{masterId:1,typeId:2,completed:true}];
+  const image={naturalWidth:200,naturalHeight:1000,width:200,height:1000};
+  let calls=[];let drawCalls=[];
+  const ctx={
+    drawImage:(...args)=>drawCalls.push(args),
+    createLinearGradient:()=>({addColorStop(){}}),
+    scale(){},
+    strokeRect(){},
+    save:()=>calls.push('save'),restore:()=>calls.push('restore'),beginPath:()=>calls.push('path'),
+    moveTo:()=>{},lineTo:()=>{},closePath:()=>{},clip:()=>{},stroke:()=>{},fillRect:()=>{},fillText:()=>{},strokeText:()=>{},
+  };
+  const canvas={width:0,height:0,getContext:()=>ctx};
+  const groups=[{code:'DD',name:'驱逐舰',typeId:2,rows:[rows[0]]}];
+  const render=options=>{
+    drawClassicBadge(canvas,rows,{portraitImage:image,...options},new Map([[1,image]]),groups);
+    return drawCalls.filter(args=>args[0]===image&&args.length===5).at(-1);
+  };
+  const initial=render({});
+  assert.equal(initial[4],canvas.height);
+  assert.equal(initial[1]+initial[3]/2,710);
+  assert.equal(initial[2],-40);
+  const adjusted=render({portraitAdjustment:{scale:1.2,offsetX:-350,offsetY:450}});
+  assert.equal(adjusted[4],initial[4]*1.2);
+  assert.ok(Math.abs(adjusted[1]+adjusted[3]/2-360)<1e-9);
+  assert.equal(adjusted[2],410);
+});
 
 test('头像自动尝试三次，只重试缺失项，成功图片在重试期间保留', async () => {
   const { view } = imageView();

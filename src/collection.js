@@ -41,6 +41,11 @@ function BadgeView({ rows, basic, serverName: hostServerName, loadAvatar, loadFu
   const [roomLoading,setRoomLoading]=useState(false),[roomError,setRoomError]=useState(false),[roomRetry,setRoomRetry]=useState(0);
   const [avatarChoice,setAvatarChoice]=useState('auto'),[uploadedAvatar,setUploadedAvatar]=useState(null);
   const [avatarQuery, setAvatarQuery] = useState('');
+  const [portraitChoice,setPortraitChoice]=useState('none'),[uploadedPortrait,setUploadedPortrait]=useState(null);
+  const [portraitQuery, setPortraitQuery] = useState('');
+  const [portraitImage,setPortraitImage]=useState(null),[portraitStatus,setPortraitStatus]=useState('');
+  const [portraitScale,setPortraitScale]=useState(100),[portraitOffsetX,setPortraitOffsetX]=useState(0),[portraitOffsetY,setPortraitOffsetY]=useState(0);
+  const portraitCache=useRef(new Map());
   const roomCache=useRef(new Map());
   const sortedShips = useMemo(() => [...ownedShips].sort((left, right) => right.level-left.level || left.instanceId-right.instanceId), [ownedShips]);
   const highestShip=sortedShips[0];
@@ -48,6 +53,11 @@ function BadgeView({ rows, basic, serverName: hostServerName, loadAvatar, loadFu
   const query = normalizeShipSearch(avatarQuery.trim());
   const matchingShips = sortedShips.filter(ship => !query || normalizeShipSearch(`${ship.name} ${ship.reading || ''} ${ship.instanceId}`).includes(query));
   const avatarOptions = sortedShips.filter(ship => matchingShips.includes(ship) || avatarChoice===`ship-${ship.instanceId}`);
+  const portraitSearch = normalizeShipSearch(portraitQuery.trim());
+  const matchingPortraitShips = sortedShips.filter(ship => !portraitSearch || normalizeShipSearch(`${ship.name} ${ship.reading || ''} ${ship.instanceId}`).includes(portraitSearch));
+  const portraitOptions = sortedShips.filter(ship => matchingPortraitShips.includes(ship) || portraitChoice===`ship-${ship.instanceId}`);
+  const selectedPortraitShip=portraitChoice==='auto'?selectedShip:ownedShips.find(ship=>`ship-${ship.instanceId}`===portraitChoice);
+  const portraitSource=portraitChoice==='upload'?uploadedPortrait:selectedPortraitShip;
   const portraitRows = [...new Map([
     ...rows.filter(row => row.completed),
     ...(selectedShip ? [selectedShip] : []),
@@ -106,10 +116,37 @@ function BadgeView({ rows, basic, serverName: hostServerName, loadAvatar, loadFu
   },[active,furniture,loadFurniture,roomRetry]);
   useEffect(() => {
     if (!active) return;
-    try { drawBadge(canvas.current, rows, { name: displayName, namePosition, date, level: basic.api_level, background, furniture:room.furniture,roomImages:room.images,brightness,hexOpacity,serverName,profileImage,profileIsShip:avatarChoice!=='upload' }, images); }
+    try { drawBadge(canvas.current, rows, { name: displayName, namePosition, date, level: basic.api_level, background, furniture:room.furniture,roomImages:room.images,brightness,hexOpacity,serverName,profileImage,profileIsShip:avatarChoice!=='upload',portraitImage,portraitAdjustment:{scale:Math.max(1,Number(portraitScale)||100)/100,offsetX:Number(portraitOffsetX)||0,offsetY:Number(portraitOffsetY)||0} }, images); }
     catch (reason) { setError(reason.message); }
-  }, [rows, images, displayName, namePosition, date, basic.api_level, background, active, room,brightness,hexOpacity,serverName,profileImage,avatarChoice]);
-  const chooseLocalImage = async(event,avatar=false) => {
+  }, [rows, images, displayName, namePosition, date, basic.api_level, background, active, room,brightness,hexOpacity,serverName,profileImage,avatarChoice,portraitImage,portraitScale,portraitOffsetX,portraitOffsetY]);
+  useEffect(() => {
+    if (!active) return;
+    let stopped = false;
+    setPortraitStatus('');
+    if (!portraitSource) { setPortraitImage(null); return; }
+    if (portraitSource instanceof canvas.current.ownerDocument.defaultView.Image) { setPortraitImage(portraitSource); return; }
+    const view = canvas.current.ownerDocument.defaultView, masterId = portraitSource.masterId;
+    if (portraitCache.current.has(masterId)) { setPortraitImage(portraitCache.current.get(masterId)); return; }
+    setPortraitStatus('立绘加载中'); setPortraitImage(null);
+    (async () => {
+      try {
+        let source = await loadAvatar.characterFull?.(masterId, true);
+        if (!source) source = await loadAvatar.characterFull?.(masterId);
+        if (!source) throw new Error('本机立绘缓存缺失');
+        const image = await loadImage(view, source);
+        if (!image) throw new Error('立绘图片无法解码');
+        if (stopped) return;
+        portraitCache.current.set(masterId, image); setPortraitImage(image); setPortraitStatus('');
+      } catch (reason) {
+        const fallback = reason?.handled ? await loadImage(view, reason.handled) : null;
+        if (stopped) return;
+        if (fallback) { portraitCache.current.set(masterId, fallback); setPortraitImage(fallback); setPortraitStatus('已使用本机立绘'); return; }
+        portraitCache.current.delete(masterId); setPortraitStatus('本机立绘缺失');
+      }
+    })();
+    return () => { stopped = true; };
+  }, [active, portraitSource, loadAvatar]);
+  const chooseLocalImage = async(event,avatar=false,portrait=false) => {
     const file = event.target.files[0]; event.target.value = '';
     if (!file) return;
     try {
@@ -117,7 +154,9 @@ function BadgeView({ rows, basic, serverName: hostServerName, loadAvatar, loadFu
       const view = canvas.current.ownerDocument.defaultView, url = view.URL.createObjectURL(file);
       try {
         const image = new view.Image(); image.src = url; await image.decode();
-        if(avatar){setUploadedAvatar(image);setAvatarChoice('upload');}else setBackground(image);
+        if(portrait){setUploadedPortrait(image);setPortraitChoice('upload');setPortraitStatus('已使用上传立绘');}
+        else if(avatar){setUploadedAvatar(image);setAvatarChoice('upload');}
+        else setBackground(image);
         setError('');
       } finally { view.URL.revokeObjectURL(url); }
     } catch (reason) { setError(reason.message); }
@@ -157,8 +196,19 @@ function BadgeView({ rows, basic, serverName: hostServerName, loadAvatar, loadFu
           h('select',{'aria-label':'头像舰娘',value:avatarChoice,onChange:event=>setAvatarChoice(event.target.value)},
           h('option',{value:'auto'},'最高等级舰娘'),h('option',{value:'none'},'不显示'),uploadedAvatar&&h('option',{value:'upload'},'上传的头像'),
           query&&!matchingShips.length&&h('option',{value:'no-results',disabled:true},'没有匹配的舰娘'),
-          ...avatarOptions.map(ship=>h('option',{key:ship.instanceId,value:`ship-${ship.instanceId}`},`${ship.name} · Lv.${ship.level}`))))),
+          ...avatarOptions.map(ship=>h('option',{key:ship.instanceId,value:`ship-${ship.instanceId}`},`${ship.name} · Lv.${ship.level}`)))),
+        h('label',null,'立绘舰娘',
+          h('input',{type:'text','aria-label':'搜索立绘舰娘',placeholder:'搜索舰名',value:portraitQuery,onChange:event=>setPortraitQuery(event.target.value)}),
+          h('select',{'aria-label':'立绘舰娘',value:portraitChoice,onChange:event=>setPortraitChoice(event.target.value)},
+          h('option',{value:'auto'},'跟随头像'),h('option',{value:'none'},'不显示'),uploadedPortrait&&h('option',{value:'upload'},'上传的立绘'),
+          portraitQuery&&!matchingPortraitShips.length&&h('option',{value:'no-results',disabled:true},'没有匹配的舰娘'),
+          ...portraitOptions.map(ship=>h('option',{key:ship.instanceId,value:`ship-${ship.instanceId}`},`${ship.name} · Lv.${ship.level}`))))),
+        h('label',null,'立绘缩放（%）',h('input',{type:'number',min:1,step:1,value:portraitScale,'aria-label':'立绘缩放',onChange:event=>setPortraitScale(event.target.value)})),
+        h('label',null,'立绘左右（负左正右）',h('input',{type:'number',step:1,value:portraitOffsetX,'aria-label':'立绘左右偏移',onChange:event=>setPortraitOffsetX(event.target.value)})),
+        h('label',null,'立绘上下（负上正下）',h('input',{type:'number',step:1,value:portraitOffsetY,'aria-label':'立绘上下偏移',onChange:event=>setPortraitOffsetY(event.target.value)})),
       h('div',{className:'rp-toolbar'},h('label',{className:'rp-upload'},'上传头像',h('input',{type:'file',accept:'image/png,image/jpeg,image/webp','aria-label':'上传头像',onChange:event=>chooseLocalImage(event,true)})),
+        h('label',{className:'rp-upload'},'上传立绘',h('input',{type:'file',accept:'image/png,image/jpeg,image/webp','aria-label':'上传立绘',onChange:event=>chooseLocalImage(event,false,true)})),
+        portraitStatus&&h('span',{className:'rp-muted',role:'status'},portraitStatus),
         roomLoading&&h('span',{className:'rp-muted',role:'status'},'家具加载中'),roomError&&h('button',{onClick:()=>setRoomRetry(value=>value+1)},'重试家具'))));
 }
 module.exports = { ProgressView, BadgeView };

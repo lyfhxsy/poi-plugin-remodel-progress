@@ -12,6 +12,7 @@ function validCache(cache) {
   if (!rows.length || rows.length > 5000) return false;
   return rows.every(([key, row]) => row && Number.isSafeInteger(row.fromId) && row.fromId > 0 &&
     Number.isSafeInteger(row.toId) && row.toId > 0 && key === `${row.fromId}-${row.toId}` &&
+    (row.partial === undefined || row.partial === true) &&
     COUNT_KEYS.every(k => row[k] === undefined || (Number.isSafeInteger(row[k]) && row[k] >= 0 && row[k] <= 1000000)) &&
     (row.equipCost === undefined || (Array.isArray(row.equipCost) && row.equipCost.every(e =>
       typeof e?.name === 'string' && e.name.length < 200 && Number.isSafeInteger(e.n) && e.n > 0 && e.n <= 1000000))) &&
